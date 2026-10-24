@@ -2,7 +2,7 @@
 
 For each query, include its question, SQL file, expected fixture result, correctness test, relevant indexes, and measured plan when applicable.
 
-Status (2026-10-21): **Q1, Q1b, Q2, Q5, Q6, Q9, Q11 implemented** in `db/queries/` with expected-result tests in `tests/db/test_queries.py`; the rest are designed and validated, and arrive with Slice B tables.
+Status (2026-10-24): **Q1–Q13 implemented** in `db/queries/`, with expected-result tests in `tests/db/test_queries.py` (Q1, Q1b, Q2, Q5, Q6, Q9, Q11) and `tests/db/test_provenance.py` (Q3, Q4, Q7, Q8, Q10, Q12, Q13). Q14–Q16 serve the dashboard. Measured plans for Q3, Q4, Q8 and Q10 are in `benchmark_plans` (B1–B4).
 - **SQL source:** each query below is a `PREPARE`d (parameterized) statement in `docs/design-validation/03_queries.sql`. It moves to `db/queries/<id>.sql` in Slice A/B.
 - **Expected results:** taken from the actual output of that file against the validation fixture (`docs/design-validation/run_output.txt`). The fixture combines real GSE301720 metadata (registry, 8 subjects, labels, spot counts, 25 real file checksums) with **SYNTHETIC** provenance rows. Their metric values (0.5 / 0.6 / 0.7) are placeholders, not results.
 - **Plan references:** none yet. Plans are only meaningful at benchmark scale (`docs/benchmark-protocol.md`).
@@ -87,3 +87,8 @@ Status (2026-10-21): **Q1, Q1b, Q2, Q5, Q6, Q9, Q11 implemented** in `db/queries
 - Refresh policy/staleness tolerance: only if adopted. It would be `REFRESH MATERIALIZED VIEW CONCURRENTLY` (needs a unique index), with the staleness tolerance stated in the dashboard.
 - Correctness comparison: the MV result must equal the base query (EXCEPT both ways = empty).
 - Measured benefit and refresh cost: B7, optional, run only if W12 fails a stated latency target at the L profile.
+
+## 9. Dashboard queries (Q14–Q16)
+- **Q14 `q14_registry_overview` (W12):** headline counts as scalar subqueries. A plain query: no materialized view, because no latency target has been failed (B7 not triggered).
+- **Q15 `q15_benchmark_summary` (W9):** the latest run per (scenario, profile/layout) via `DISTINCT ON`, with the per-variant summary unpacked through `CROSS JOIN LATERAL jsonb_each`, and a correlated count of the raw repetitions in `benchmark_measurements`.
+- **Q16 `q16_experiment_metrics` (W5):** every metric of one experiment with its feature family and model. A `LEFT JOIN` to `split_assignments` on `(split, fold, partition = 'test')` maps each per-fold metric to its held-out patient; aggregate rows (`fold IS NULL`) have no patient.

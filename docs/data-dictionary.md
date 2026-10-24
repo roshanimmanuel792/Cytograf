@@ -312,7 +312,10 @@ Status: **proposed, awaiting approval** (2026-10-21). This is the reviewed desig
 
 ---
 
-## Index candidates (proposed, not adopted: each needs its benchmark)
+## Indexes (benchmarked 2026-10-24; adopted ones are in migration 0003)
+**Outcome** (`benchmarks/reports/2026-10-24-index-benchmarks.md`, profile M): I1a–c **adopted** (B1, 829 → 301 ms); I2 **adopted** (B3, as fast as a full B-tree at 1% of its size); I3 BRIN **rejected** in favour of plain B-trees on `processing_runs(started_at)` and `evaluation_runs(started_at)` (B4: the B-tree was fastest in both layouts, and BRIN fell to 1.5× baseline when rows were not time-ordered). I6 stays deferred.
+
+Original candidates:
 Baseline = PK + UNIQUE + partial unique indexes above. A catalog check on the sketch found **20 of 31 FKs without an index matching their full column list**. Most are harmless: provenance is never deleted, so parent-side RESTRICT checks are rare, and many joins use only a leading column that a UNIQUE already covers. The candidates below are the ones a named workload actually needs:
 
 | ID | Definition | Workload | Expected benefit (hypothesis) | Cost to measure | Benchmark |
