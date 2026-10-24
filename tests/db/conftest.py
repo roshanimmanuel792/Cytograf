@@ -1,4 +1,4 @@
-"""DB test harness: each session builds a throwaway database from migrations, then loads the real-metadata fixture.
+"""DB test harness: each session builds a throwaway database from migrations, then loads the real-metadata and SYNTHETIC provenance fixtures.
 
 Needs the project-local cluster (db/cluster.sh start) or TEST_ADMIN_URL pointing at a role that can create databases.
 """
@@ -39,7 +39,8 @@ def db_url() -> str:
     url = fresh_database("omnievidence_test")
     migrate(url)
     with psycopg.connect(url, autocommit=True) as c:
-        c.execute((ROOT / "data" / "fixtures" / "gse301720_metadata.sql").read_text())
+        for fixture in ("gse301720_metadata.sql", "synthetic_provenance.sql"):
+            c.execute((ROOT / "data" / "fixtures" / fixture).read_text())
     return url
 
 

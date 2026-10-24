@@ -5,6 +5,9 @@ from conftest import fresh_database, migrate
 TABLES = {
     "audit_events", "data_sources", "datasets", "dataset_versions", "dataset_files", "import_jobs",
     "subjects", "samples", "tissue_sections", "label_definitions", "label_values", "subject_labels",
+    "pipeline_versions", "processing_runs", "artifacts", "feature_sets", "experiments", "splits", "split_assignments",
+    "model_configs", "evaluation_runs", "metric_definitions", "metrics",
+    "benchmark_scenarios", "benchmark_runs", "benchmark_plans", "benchmark_measurements",
 }
 
 
