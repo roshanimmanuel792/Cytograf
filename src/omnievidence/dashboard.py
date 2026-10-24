@@ -113,13 +113,13 @@ def overview():
         fig.add_bar(x=d.sample_key, y=d.spots, name=grp, marker=dict(color=color, cornerradius=4),
                     customdata=d.tissue_site, hovertemplate="<b>%{x}</b><br>%{y:,} in-tissue spots<br>%{customdata}<extra>" + grp + "</extra>")
     fig.update_layout(title=dict(text="In-tissue spots per patient (one section each)", font=dict(size=14, color=INK)))
-    left.plotly_chart(style(fig), use_container_width=True)
+    left.plotly_chart(style(fig), width="stretch")
     comp = q("q06_cohort_compare", dataset_version_id=v, label_name="response status")
     right.markdown("**Patient-level comparison (Q6)** — aggregated per patient first, so no pseudo-replication")
     right.dataframe(comp.rename(columns={"label_value": "group", "n_subjects": "patients", "median_spots_per_subject": "median spots",
-                                         "min_spots": "min", "max_spots": "max"}), hide_index=True, use_container_width=True)
+                                         "min_spots": "min", "max_spots": "max"}), hide_index=True, width="stretch")
     right.markdown("**Cohort summary with subtotals (Q5, `GROUPING SETS`)**")
-    right.dataframe(q("q05_cohort_summary", dataset_version_id=v, label_name="response status"), hide_index=True, use_container_width=True)
+    right.dataframe(q("q05_cohort_summary", dataset_version_id=v, label_name="response status"), hide_index=True, width="stretch")
     st.markdown('<div class="caveat"><b>Scope.</b> 8 patients, one label each (4 vs 4), with tissue site and slide unverified as confounders. '
                 'Every number here is descriptive; no predictive claim about treatment response is supported.</div>', unsafe_allow_html=True)
 
@@ -151,12 +151,12 @@ def provenance():
     v = version_id()
     right.markdown("**Impact analysis (Q4)**: everything derived from this dataset version")
     imp = q("q04_version_impact", dataset_version_id=v)
-    right.dataframe(imp, hide_index=True, use_container_width=True)
+    right.dataframe(imp, hide_index=True, width="stretch")
     right.markdown("**Manifest integrity (Q1b)**: SHA-256 recomputed inside PostgreSQL")
     man = q("q01b_verify_manifest", dataset_version_id=v).iloc[0]
     ok = bool(man.manifest_matches)
     right.markdown(f'<span class="pill" style="background:{"#e3f4ec" if ok else "#fde8e8"};color:{"#0b6b46" if ok else "#9b1c1c"}">'
-                   f'{"✓ checksum matches" if ok else "✗ checksum mismatch"}</span> &nbsp; {man.n_files} files · {man.total_bytes / 1e6:,.1f} MB',
+                   f'{"✓ checksum matches" if ok else "✗ checksum mismatch"}</span> &nbsp; {man.n_files} files · {float(man.total_bytes) / 1e6:,.1f} MB',
                    unsafe_allow_html=True)
 
 
@@ -188,10 +188,14 @@ def experiments():
                         hovertemplate="<b>%{y}</b><br>Pearson r %{x:.3f}<extra>" + FAMILY_LABEL[fam] + "</extra>")
     fig.update_layout(title=dict(text="Held-out Pearson r per patient (each row = one fold)", font=dict(size=14, color=INK)))
     fig.update_xaxes(title="Pearson r on the held-out patient's spots", gridcolor=GRID, showgrid=True)
-    st.plotly_chart(style(fig, height=380), use_container_width=True)
+    st.plotly_chart(style(fig, height=380), width="stretch")
     delta = (folds.expression_spatial - folds.expression)
     st.markdown(f"Spatial context changed held-out r by **{delta.median():+.3f}** (median over patients; "
                 f"improved in **{(delta > 0).sum()} of {len(delta)}** patients). The spatial model was not required to win.")
+    st.markdown('<div class="caveat"><b>Why is R² negative while r is ~0.5?</b> Within a held-out patient the model orders spots '
+                'reasonably well (correlation), but its predictions sit at the wrong overall level for that patient, so squared error '
+                'exceeds that of predicting the patient\'s own mean. This is consistent with between-patient shifts the model cannot '
+                'learn from 7 training patients. Neither number supports a clinical claim.</div>', unsafe_allow_html=True)
 
     st.subheader("Spatial map")
     pred = pd.read_csv(ROOT / "data" / "processed" / "spot_predictions.csv.gz")
@@ -207,7 +211,7 @@ def experiments():
         f.update_yaxes(autorange="reversed", visible=False, scaleanchor="x")
         f.update_xaxes(visible=False)
         f.update_layout(title=dict(text=title, font=dict(size=13, color=INK)))
-        col.plotly_chart(style(f, height=340, legend=False), use_container_width=True)
+        col.plotly_chart(style(f, height=340, legend=False), width="stretch")
 
     st.subheader("Task C: responder classifier (negative control)")
     c = latest_experiment("responder-negative-control")
@@ -243,10 +247,10 @@ def benchmarks():
                                              "<br>%{customdata[2]} repetitions<extra></extra>"))
         fig.update_yaxes(autorange="reversed", gridcolor="rgba(0,0,0,0)")
         fig.update_xaxes(title="median ms per sweep (whiskers = IQR)", showgrid=True, gridcolor=GRID)
-        left.plotly_chart(style(fig, height=70 + 46 * len(g), legend=False), use_container_width=True)
+        left.plotly_chart(style(fig, height=70 + 46 * len(g), legend=False), width="stretch")
         right.dataframe(g.assign(index=g.index_bytes.map(lambda x: "–" if not x else f"{x / 1024:,.0f} KiB"),
                                   decision=g.decision.str.split(" (", regex=False).str[0])[
-            ["variant", "median_ms", "index", "decision"]].round(2), hide_index=True, use_container_width=True)
+            ["variant", "median_ms", "index", "decision"]].round(2), hide_index=True, width="stretch")
     st.caption("Blue = faster than baseline with disjoint IQRs (the pre-stated adoption rule). Full report: "
                "benchmarks/reports/2026-10-24-index-benchmarks.md. Adopted indexes are in migration 0003.")
 
@@ -257,12 +261,15 @@ def operations():
     acc = st.selectbox("Dataset", v.accession.tolist()) if not v.empty else None
     if acc:
         st.markdown("**Import attempts (Q2, latest per idempotency key)**")
-        st.dataframe(q("q02_import_status", accession=acc), hide_index=True, use_container_width=True)
+        st.dataframe(q("q02_import_status", accession=acc), hide_index=True, width="stretch")
     left, right = st.columns(2)
     now = datetime.now(timezone.utc)
     left.markdown("**Health check (Q8)**: stale or failed imports, orphaned artifacts")
     h = q("q08_health_check", as_of=now, stale_after=timedelta(hours=6))
-    left.dataframe(h, hide_index=True, use_container_width=True) if not h.empty else left.success("No findings.")
+    if h.empty:  # a bare conditional expression would be rendered by Streamlit "magic"
+        left.success("No findings.")
+    else:
+        left.dataframe(h, hide_index=True, width="stretch")
     right.markdown("**Audit transitions (Q12)**")
     a = q("q12_audit_rollup")
     fig = go.Figure()
@@ -271,10 +278,10 @@ def operations():
         s = a[a.action == state]
         if not s.empty:
             fig.add_bar(x=s.entity_table, y=s.n, name=state.split(":")[1], marker=dict(color=color, cornerradius=4))
-    right.plotly_chart(style(fig.update_layout(barmode="group"), height=300), use_container_width=True)
+    right.plotly_chart(style(fig.update_layout(barmode="group"), height=300), width="stretch")
     st.markdown("**Recent audit events**")
     st.dataframe(sql("SELECT audit_event_id, event_time, actor, action, entity_table, entity_id, details ->> 'from' AS from_status "
-                     "FROM audit_events ORDER BY audit_event_id DESC LIMIT 25"), hide_index=True, use_container_width=True)
+                     "FROM audit_events ORDER BY audit_event_id DESC LIMIT 25"), hide_index=True, width="stretch")
 
 
 pg = st.navigation([st.Page(overview, title="Overview", icon=":material/space_dashboard:", default=True), st.Page(provenance, title="Provenance", icon=":material/account_tree:"),

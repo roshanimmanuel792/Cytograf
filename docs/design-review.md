@@ -105,3 +105,12 @@ Proposal, in priority order:
 4. **Optional larger cohort**: a second dataset with more patients goes through its own Phase-0 audit before use. No candidate is named until it has been verified.
 
 Schema impact: none for 1–3 (`experiments.label_definition_id` NULL already means "no subject label"; feature families `expression` / `expression_spatial` exist). Option 4 adds rows, not tables.
+
+### Decision and results (2026-10-24)
+The user approved proceeding; options 1 and 3 were implemented in `src/omnievidence/spatialrx.py` (code `e705141`). Lineage is registered in the dev registry: experiments 1 and 2, evaluation runs 1–3, 38 metrics.
+- **Task A** (target: mean log-expression of CD3D, CD3E, CD2, CD8A, GZMA, GZMB, NKG7, PRF1, CCL5; 19,047 spots; 8 leave-one-patient-out folds):
+  - Mean held-out Pearson r: 0.536 expression-only (95% patient-bootstrap CI 0.424–0.660) vs 0.547 with spatial neighbours (0.440–0.666).
+  - Spatial context raised r in 6 of 8 patients (median +0.012). The CIs overlap almost completely, so this is **not** evidence of a real gain.
+  - Held-out R² was **negative** for both (−0.235 and −0.219): the predictions follow the within-patient ordering but miss each patient's overall level.
+- **Task C** (negative control): LOPO ROC AUC 0.250, permutation p = 0.511 (1,000 shuffles). Uninformative, as expected with 8 patients.
+- Not done: option 2 (spatial domains), option 4 (larger cohort).

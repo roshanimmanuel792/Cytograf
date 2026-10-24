@@ -22,69 +22,69 @@ Mark `[x]` only after implementation and verification; use `[~]` for active work
 
 ## M2 — schema and migrations
 - [x] Configure PostgreSQL and migrations. (project-local cluster `db/cluster.sh`, port 55433; Alembic with hand-written SQL)
-- [~] Implement initial schema, PK/FK/unique/check constraints. (0001: 11 registry/scientific tables + audit + triggers + app role; provenance/experiment/benchmark tables are Slice B)
+- [x] Implement initial schema, PK/FK/unique/check constraints. (0001 registry/metadata, 0002 provenance/experiments/benchmarks: all 27 tables; 0003 benchmarked indexes) (0001: 11 registry/scientific tables + audit + triggers + app role; provenance/experiment/benchmark tables are Slice B)
 - [x] Add deterministic fixtures. (`data/fixtures/gse301720_metadata.sql`, real metadata only)
 - [x] Test migration from empty DB. (upgrade → downgrade → upgrade, `tests/db/test_migrations.py`)
 - [x] Test invalid FK/state, duplicate version, nullability, and migration regression. (16 rejection cases + app-role denials, `tests/db/test_constraints.py`)
 - [x] Document one-command DB test setup. (README "Development setup": `uv run pytest`)
 
 ## M3 — ingestion and transactions
-- [ ] Source/dataset/version registration.
-- [ ] File manifest and checksums.
-- [ ] Import-job state transitions.
-- [ ] Idempotency and duplicate policy.
+- [x] Source/dataset/version registration. (`omnievidence.ingest`; real GSE301720 registered 2026-10-24 as version 1)
+- [x] File manifest and checksums. (74 files, 855 MB; 25/25 audit-appendix SHA-256 values match; Q1b recomputes the manifest in SQL)
+- [x] Import-job state transitions. (T1 pending → T2 claim → T3 atomic → T4 failed; trigger-enforced)
+- [x] Idempotency and duplicate policy. (re-run returns the existing version; failed attempts kept, retry allowed; `tests/integration/test_ingest.py`)
 - [x] Duplicate-registration test. (Q1 at SQL level; the registration service itself is still open)
 - [x] Injected failure/rollback test. (SQL level)
 - [x] Concurrent duplicate-registration test. (2 and 8 sessions, `tests/db/test_concurrency.py`)
-- [ ] Audit events.
-- [ ] Ensure long-running analysis does not hold a DB transaction open.
+- [x] Audit events. (SECURITY DEFINER trigger on all 3 run/job tables; Q11/Q12 tested)
+- [x] Ensure long-running analysis does not hold a DB transaction open. (hashing/parsing/ML run before any transaction; each registration is one short transaction)
 
 ## M4 — provenance and experiments
-- [ ] Pipeline versions, processing runs, and artifact references.
-- [ ] Feature-set definitions and versions.
-- [ ] Experiment definitions and input links.
-- [ ] Split strategy and subject-level split membership.
-- [ ] Model configuration and config hash.
-- [ ] Evaluation runs and typed metrics.
-- [ ] End-to-end lineage query.
-- [ ] Missing/inconsistent lineage test.
+- [x] Pipeline versions, processing runs, and artifact references. (spatialrx registers h5ad + predictions artifacts with SHA-256)
+- [x] Feature-set definitions and versions. (expression v1/v2, expression_spatial v1, definitions in JSONB)
+- [x] Experiment definitions and input links. (experiments 1–2; one feature set per run, design review D8)
+- [x] Split strategy and subject-level split membership. (LOSO, 8×8 assignments per experiment; Q13)
+- [x] Model configuration and config hash. (ridge, logistic_regression)
+- [x] Evaluation runs and typed metrics. (per-fold + aggregate with CI and n_subjects)
+- [x] End-to-end lineage query. (Q3, dashboard Provenance page)
+- [x] Missing/inconsistent lineage test. (composite-FK and RESTRICT tests in test_provenance.py; Q3 unknown-metric test)
 - [ ] Experiment reproducibility manifest.
 
 ## M5 — advanced SQL
-- [ ] Multi-table lineage query.
-- [ ] CTE cohort/quality summary.
-- [ ] Window-function ranking within comparable tasks.
-- [ ] Failed/stale import and orphaned-artifact query.
-- [ ] Version/checksum comparison.
-- [ ] Operational time-series aggregation.
-- [ ] Optional materialized view + refresh/correctness test if justified.
-- [ ] Expected-result tests for 5+ queries.
-- [ ] Query purpose and interpretation documentation.
+- [x] Multi-table lineage query. (Q3, Q4)
+- [x] CTE cohort/quality summary. (Q5 GROUPING SETS, Q6)
+- [x] Window-function ranking within comparable tasks. (Q7, Q11)
+- [x] Failed/stale import and orphaned-artifact query. (Q8)
+- [x] Version/checksum comparison. (Q9, Q1b)
+- [x] Operational time-series aggregation. (Q10)
+- [x] Optional materialized view + refresh/correctness test if justified. (not justified: no latency target failed)
+- [x] Expected-result tests for 5+ queries. (13 queries tested)
+- [x] Query purpose and interpretation documentation. (`docs/sql-catalogue.md`)
 
 ## M6 — DBMS benchmark lab
-- [ ] Repeatable synthetic generator and scale profiles.
-- [ ] Baseline `EXPLAIN (ANALYZE, BUFFERS)` output.
-- [ ] Lineage join benchmark across scales.
-- [ ] Lookup before/after justified index.
-- [ ] Transaction/concurrency benchmark.
-- [ ] Optional view/materialized-view comparison if justified.
-- [ ] Persist environment, scale, repetitions, timings, rows, and plan references.
-- [ ] Export raw results.
-- [ ] Report median/spread and cache/warm-up protocol.
-- [ ] Measure index storage/write trade-offs where relevant.
-- [ ] Document neutral/negative results.
+- [x] Repeatable synthetic generator and scale profiles. (`benchmarks/scenarios/generate.sql`, seed 42, profiles S/M)
+- [x] Baseline `EXPLAIN (ANALYZE, BUFFERS)` output. (one JSON plan per variant in `benchmark_plans`)
+- [x] Lineage join benchmark across scales. (B1/B2 at S and M)
+- [x] Lookup before/after justified index. (B3, B4)
+- [~] Transaction/concurrency benchmark. (correctness test with 2/8 sessions; timed B5 not run)
+- [x] Optional view/materialized-view comparison if justified. (not justified; B7 skipped)
+- [x] Persist environment, scale, repetitions, timings, rows, and plan references. (benchmark_* tables: 660 timed measurements in 13 runs, incl. B1–B3 of a first S run that aborted at B4 and was rerun)
+- [x] Export raw results. (`benchmarks/results/*.json`)
+- [x] Report median/spread and cache/warm-up protocol. (`benchmarks/reports/2026-10-24-index-benchmarks.md`)
+- [x] Measure index storage/write trade-offs where relevant. (sizes and build times exact; write overhead not resolvable at 5 reps, reported as such)
+- [x] Document neutral/negative results. (B2 control neutral at M and slower at S; BRIN rejected)
 
 ## M7 — SpatialRx
-- [ ] Validate chosen dataset and metadata.
-- [ ] Keep matrices in H5AD/Zarr, not row-per-value SQL.
-- [ ] Basic QC and exploratory summaries.
-- [ ] Spatial neighborhoods/graphs if supported.
-- [ ] Register derived artifact lineage.
-- [ ] Expression-only baseline if supervised task is eligible.
-- [ ] Expression + spatial model if eligible.
-- [ ] Subject-level split and leakage-safe preprocessing.
-- [ ] Report class balance, metrics, uncertainty, limitations.
-- [ ] Otherwise document exploratory-only pivot.
+- [x] Validate chosen dataset and metadata. (25/25 audited checksums match; spot counts derived from positions equal the audit)
+- [x] Keep matrices in H5AD/Zarr, not row-per-value SQL. (data/processed/gse301720_lognorm.h5ad)
+- [~] Basic QC and exploratory summaries. (cohort summaries Q5/Q6; per-spot QC metrics not computed)
+- [x] Spatial neighborhoods/graphs if supported. (6 hex neighbours within a section; leakage test)
+- [x] Register derived artifact lineage.
+- [x] Expression-only baseline if supervised task is eligible. (task A, spot-level target)
+- [x] Expression + spatial model if eligible. (task A)
+- [x] Subject-level split and leakage-safe preprocessing. (gene selection, PCA, scaling fit on training patients only)
+- [x] Report class balance, metrics, uncertainty, limitations. (design review §9 results; dashboard caveats)
+- [x] Otherwise document exploratory-only pivot. (task C kept as a labelled negative control)
 
 ## M8 — API and dashboard
 - [ ] Dataset/version endpoints.
@@ -92,11 +92,11 @@ Mark `[x]` only after implementation and verification; use `[~]` for active work
 - [ ] Experiment/lineage endpoints.
 - [ ] Metrics/comparison endpoint.
 - [ ] Benchmark results endpoint.
-- [ ] Dataset registry dashboard.
-- [ ] Provenance explorer.
-- [ ] Experiment comparison view.
-- [ ] Benchmark/query-plan view.
-- [ ] Error, empty, and loading states.
+- [x] Dataset registry dashboard. (Streamlit Overview)
+- [x] Provenance explorer.
+- [x] Experiment comparison view.
+- [x] Benchmark/query-plan view.
+- [x] Error, empty, and loading states. (empty-state hints on every page; errors surface via Streamlit)
 
 ## M9 — release
 - [ ] Backup/restore procedure and test on disposable DB.
