@@ -1,0 +1,16 @@
+M/ordered: generated {'processing_runs': 10000, 'evaluation_runs': 100000, 'metrics': 1000000, 'import_jobs': 100000} in 87.0s
+  B1 baseline               median    828.78 ms  IQR [735.04, 878.01]  rows 10  idx 0 KiB  correct=True
+  B1 fk_indexes_I1          median    301.05 ms  IQR [291.09, 312.14]  rows 10  idx 2584 KiB  correct=True
+  B2 baseline               median      5.23 ms  IQR [4.85, 8.59]  rows 10  idx 0 KiB  correct=True
+  B2 fk_indexes_I1          median      5.90 ms  IQR [5.44, 6.35]  rows 10  idx 2584 KiB  correct=True
+  B3 baseline               median     23.63 ms  IQR [21.49, 25.48]  rows 996  idx 0 KiB  correct=True
+  B3 btree_status_started   median      3.28 ms  IQR [2.94, 3.89]  rows 996  idx 3984 KiB  correct=True
+  B3 partial_I2             median      2.68 ms  IQR [2.31, 3.07]  rows 996  idx 40 KiB  correct=True
+  B4 baseline               median    289.63 ms  IQR [279.06, 310.82]  rows 120  idx 0 KiB  correct=True
+  B4 btree_started_at       median     20.29 ms  IQR [19.85, 21.41]  rows 120  idx 2448 KiB  correct=True
+  B4 brin_I3                median     50.00 ms  IQR [48.87, 53.36]  rows 120  idx 48 KiB  correct=True
+M/shuffled: generated {'processing_runs': 10000, 'evaluation_runs': 100000, 'metrics': 1000000, 'import_jobs': 100000} in 69.0s
+  B4 baseline               median    290.71 ms  IQR [278.52, 300.63]  rows 120  idx 0 KiB  correct=True
+  B4 btree_started_at       median     35.30 ms  IQR [32.49, 38.16]  rows 120  idx 2376 KiB  correct=True
+  B4 brin_I3                median    195.93 ms  IQR [190.32, 204.04]  rows 120  idx 48 KiB  correct=True
+wrote E:\SpatialRX+OmniEvidence\benchmarks\results\run-20261024T174016Z.json
