@@ -1,0 +1,16 @@
+# data and generated artifacts (raw GEO files, processed AnnData, large outputs)
+data/raw/
+data/processed/
+*.h5ad
+*.zarr/
+benchmarks/results/raw/
+
+# local PostgreSQL cluster and secrets
+.pgdata/
+.env
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/

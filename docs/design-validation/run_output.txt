@@ -1,0 +1,239 @@
+PostgreSQL 18.4 on x86_64-windows, compiled by msvc-19.44.35227, 64-bit
+########## 01_ddl.sql
+########## 02_fixtures.sql
+########## 03_queries.sql
+== Q1 / W1 register version idempotently (2nd call returns existing id, created=false)
+ dataset_version_id | created 
+--------------------+---------
+                  1 | f
+
+ versions_still 
+----------------
+              2
+
+== Q1b / W1 manifest checksum recomputed in SQL equals the stored content_checksum
+ dataset_version_id | manifest_matches | n_files | total_bytes 
+--------------------+------------------+---------+-------------
+                  1 | t                |      25 |      738556
+
+== Q2 / W2 import status for a dataset (latest attempt per idempotency key)
+    idempotency_key    |  status   | dataset_version_id | started | duration |       error_summary        
+-----------------------+-----------+--------------------+---------+----------+----------------------------
+ GSE301720@small-files | succeeded |                  1 | t       | 00:00:00 | 
+ failing-request       | failed    |                    | t       | 00:00:00 | SYNTHETIC injected failure
+ stale-request         | running   |                    | t       |          | 
+
+== Q3 / W3 lineage: metric -> run -> config/split/features -> artifact -> processing run -> pipeline -> dataset version
+-[ RECORD 1 ]-----+-------------------------
+metric_id         | 1
+metric_name       | roc_auc
+value             | 0.5
+n_subjects        | 8
+evaluation_run_id | 1
+eval_revision     | abc1234
+model_family      | logistic_regression
+model_cfg         | ca0df2c95aa1
+strategy          | leave_one_subject_out
+n_folds           | 8
+feature_family    | expression
+fs_version        | 1
+artifact_uri      | artifacts/synthetic.h5ad
+artifact_sha      | f55ff16f66f4
+processing_run_id | 1
+pipeline_name     | synthetic-qc
+pipeline_version  | 0.0.1
+pipeline_revision | abc1234
+version_label     | v1-small-files
+content_checksum  | 9763a9f69010
+accession         | GSE301720
+
+== Q4 / W13 reverse lineage (impact analysis): everything derived from a dataset version
+     experiment      | artifacts | feature_sets | evaluation_runs | metrics 
+---------------------+-----------+--------------+-----------------+---------
+ synthetic-loso-demo |         1 |            2 |               2 |       4
+
+== Q5 / W4 cohort summary with GROUPING SETS; missing labels kept distinct from totals
+     label     | tissue_site  | n_subjects | n_samples | n_sections | n_spots | n_slide_unknown 
+---------------+--------------+------------+-----------+------------+---------+-----------------
+ Non-Responder | Oral Cavity  |          1 |         1 |          1 |    2608 |               1
+ Non-Responder | Oropharynx   |          3 |         3 |          3 |    8065 |               3
+ Non-Responder | (all)        |          4 |         4 |          4 |   10673 |               4
+ Responder     | Nasal Cavity |          1 |         1 |          1 |    2945 |               1
+ Responder     | Oropharynx   |          3 |         3 |          3 |    5429 |               3
+ Responder     | (all)        |          4 |         4 |          4 |    8374 |               4
+ (all)         | (all)        |          8 |         8 |          8 |   19047 |               8
+
+== Q6 / W15 patient-level cohort comparison (aggregate per subject FIRST, then per group: no pseudo-replication)
+  label_value  | n_subjects | median_spots_per_subject | min_spots | max_spots 
+---------------+------------+--------------------------+-----------+-----------
+ Non-Responder |          4 |                     2607 |      2511 |      2948
+ Responder     |          4 |                   1951.5 |      1526 |      2945
+
+== Q7 / W5 rank runs within comparable task (same experiment, split, metric, partition, aggregate); direction from metric_definitions
+ experiment_id | split_id | evaluation_run_id |   feature_family   |    model_family     | metric_name | value | n_subjects | rank_in_task | runs_in_task | diff_from_best 
+---------------+----------+-------------------+--------------------+---------------------+-------------+-------+------------+--------------+--------------+----------------
+             1 |        1 |                 1 | expression         | logistic_regression | roc_auc     |   0.5 |          8 |            1 |            2 |              0
+             1 |        1 |                 2 | expression_spatial | logistic_regression | roc_auc     |   0.5 |          8 |            1 |            2 |              0
+
+ experiment_id | split_id | evaluation_run_id |   feature_family   |    model_family     | metric_name | value | n_subjects | rank_in_task | runs_in_task |   diff_from_best    
+---------------+----------+-------------------+--------------------+---------------------+-------------+-------+------------+--------------+--------------+---------------------
+             1 |        1 |                 2 | expression_spatial | logistic_regression | log_loss    |   0.6 |          8 |            1 |            2 |                   0
+             1 |        1 |                 1 | expression         | logistic_regression | log_loss    |   0.7 |          8 |            2 |            2 | 0.09999999999999998
+
+== Q8 / W6 stale jobs, artifacts of non-succeeded runs, artifacts never used (anti-join); as_of is a parameter, not now()
+           finding            | id | status  |            started_at            
+------------------------------+----+---------+----------------------------------
+ artifact_without_feature_set |  2 |         | 2026-10-21 12:27:57.324033+05:30
+ failed_import_job            |  3 | failed  | 2026-10-21 12:27:57.324033+05:30
+ stale_import_job             |  2 | running | 2026-10-20 05:30:00+05:30
+
+== Q9 / W7 version diff (FULL JOIN on relative_path)
+                        relative_path                        | change  
+-------------------------------------------------------------+---------
+ README.txt                                                  | added
+ GSM9087747/GSM9087747_CK17-5_barcodes.tsv.gz                | changed
+ GSM9087754/GSM9087754_CK17-208_barcodes.tsv.gz              | removed
+ GSM9087754/GSM9087754_CK17-208_scalefactors_json.json.gz    | removed
+ GSM9087754/GSM9087754_CK17-208_tissue_positions_list.csv.gz | removed
+
+== Q10 / W8 operational time series (date_bin, ordered-set aggregate with FILTER)
+    kind    |          bucket           |  status   | n | median_seconds 
+------------+---------------------------+-----------+---+----------------
+ evaluation | 2026-10-21 16:30:00+05:30 | succeeded | 2 |             90
+ processing | 2026-10-21 15:30:00+05:30 | succeeded | 1 |           1800
+
+== Q11 / W14 audit: state history with time spent in previous state (LAG)
+ audit_event_id |     action     | from_status | since_previous_event 
+----------------+----------------+-------------+----------------------
+             15 | status:pending |             | 
+             16 | status:running | pending     | 00:00:00.000436
+             17 | status:failed  | running     | 00:00:00.000472
+
+== Q12 / W14 audit rollup: transitions per table and target state
+  entity_table   |      action      | count 
+-----------------+------------------+-------
+ evaluation_runs | status:pending   |     2
+ evaluation_runs | status:running   |     2
+ evaluation_runs | status:succeeded |     2
+ import_jobs     | status:failed    |     1
+ import_jobs     | status:pending   |     3
+ import_jobs     | status:running   |     3
+ import_jobs     | status:succeeded |     1
+ processing_runs | status:pending   |     1
+ processing_runs | status:running   |     1
+ processing_runs | status:succeeded |     1
+
+== Q13 split leakage check: subjects in train AND test within one fold (must be empty), and fold coverage
+ split_id | fold | n_test | n_train 
+----------+------+--------+---------
+        1 |    0 |      1 |       7
+        1 |    1 |      1 |       7
+        1 |    2 |      1 |       7
+
+ split_id | n_folds | folds_present | subjects_tested 
+----------+---------+---------------+-----------------
+        1 |       8 |             8 |               8
+
+########## 04_negative.sql
+                                                                                       r                                                                                        
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ PASS  duplicate content checksum (W1) [23505] duplicate key value violates unique constraint "dataset_versions_dataset_id_content_checks
+ PASS  malformed checksum [23514] new row for relation "dataset_versions" violates check constraint "dataset_versions_conten
+ PASS  path traversal in relative_path [23514] new row for relation "dataset_files" violates check constraint "dataset_files_relative_pat
+ PASS  second live job for same idempotency key [23505] duplicate key value violates unique constraint "import_jobs_one_live_per_key"
+ PASS  terminal job cannot change [23514] import_jobs row is terminal (succeeded)
+ PASS  succeeded without dataset version [23514] new row for relation "import_jobs" violates check constraint "import_jobs_check2"
+ PASS  job points at a version of ANOTHER dataset (composite FK) [23503] insert or update on table "import_jobs" violates foreign key constraint "import_jobs_datas
+ PASS  label value outside vocabulary [23503] insert or update on table "subject_labels" violates foreign key constraint "subject_labels
+ PASS  subject from another dataset version in a split (composite FK) [23503] insert or update on table "split_assignments" violates foreign key constraint "split_assig
+ PASS  subject in train and test in the same fold (PK) [23505] duplicate key value violates unique constraint "split_assignments_pkey"
+ PASS  subject tested twice in one split (partial unique) [23505] duplicate key value violates unique constraint "split_assignments_test_once"
+ PASS  evaluation on feature set from another dataset version (composite FK) [23503] insert or update on table "evaluation_runs" violates foreign key constraint "evaluation_ru
+ PASS  duplicate aggregate metric (NULLS NOT DISTINCT) [23505] duplicate key value violates unique constraint "metrics_evaluation_run_id_metric_name_part
+ PASS  NaN metric value [23514] new row for relation "metrics" violates check constraint "metrics_value_check"
+ PASS  metric without independent-unit count [23514] new row for relation "metrics" violates check constraint "metrics_n_subjects_check"
+ PASS  CI not containing the value [23514] new row for relation "metrics" violates check constraint "metrics_check2"
+ PASS  delete provenance parent (RESTRICT) [23001] update or delete on table "dataset_versions" violates RESTRICT setting of foreign key cons
+ PASS  synthetic benchmark run without seed [23514] new row for relation "benchmark_runs" violates check constraint "benchmark_runs_check"
+(18 rows)
+
+== illegal transition test (two-step: insert pending, then jump to succeeded)
+                                               expect_error                                                
+-----------------------------------------------------------------------------------------------------------
+ PASS  illegal transition pending -> succeeded [23514] illegal import_jobs transition pending -> succeeded
+(1 row)
+
+== atomic rollback: failure mid-registration leaves no version row
+ versions_before 
+-----------------
+               2
+(1 row)
+
+psql:docs/design-validation/04_negative.sql:69: NOTICE:  registration failed as injected: new row for relation "dataset_files" violates check constraint "dataset_files_byte_size_check"
+ versions_after 
+----------------
+              2
+(1 row)
+
+== least privilege: app role cannot rewrite results or forge audit rows
+                             expect_error                             
+----------------------------------------------------------------------
+ PASS  app UPDATE metrics [42501] permission denied for table metrics
+(1 row)
+
+                                   expect_error                                   
+----------------------------------------------------------------------------------
+ PASS  app DELETE dataset_files [42501] permission denied for table dataset_files
+(1 row)
+
+                                  expect_error                                  
+--------------------------------------------------------------------------------
+ PASS  app INSERT audit_events [42501] permission denied for table audit_events
+(1 row)
+
+     action     | entity_table | entity_id 
+----------------+--------------+-----------
+ status:running | import_jobs  |         6
+(1 row)
+
+########## 05_fk_index_coverage.sql
+         child          |                          conname                           |               fk_columns                |       parent        | covered 
+------------------------+------------------------------------------------------------+-----------------------------------------+---------------------+---------
+ artifacts              | artifacts_processing_run_id_dataset_version_id_fkey        | processing_run_id, dataset_version_id   | processing_runs     | f
+ benchmark_runs         | benchmark_runs_benchmark_scenario_id_fkey                  | benchmark_scenario_id                   | benchmark_scenarios | f
+ evaluation_runs        | evaluation_runs_experiment_id_dataset_version_id_fkey      | experiment_id, dataset_version_id       | experiments         | f
+ evaluation_runs        | evaluation_runs_feature_set_id_dataset_version_id_fkey     | feature_set_id, dataset_version_id      | feature_sets        | f
+ evaluation_runs        | evaluation_runs_model_config_id_fkey                       | model_config_id                         | model_configs       | f
+ evaluation_runs        | evaluation_runs_split_id_experiment_id_fkey                | split_id, experiment_id                 | splits              | f
+ experiments            | experiments_dataset_version_id_fkey                        | dataset_version_id                      | dataset_versions    | f
+ experiments            | experiments_label_definition_id_dataset_version_id_fkey    | label_definition_id, dataset_version_id | label_definitions   | f
+ feature_sets           | feature_sets_artifact_id_dataset_version_id_fkey           | artifact_id, dataset_version_id         | artifacts           | f
+ import_jobs            | import_jobs_dataset_id_fkey                                | dataset_id                              | datasets            | f
+ import_jobs            | import_jobs_dataset_version_id_dataset_id_fkey             | dataset_version_id, dataset_id          | dataset_versions    | f
+ metrics                | metrics_metric_name_fkey                                   | metric_name                             | metric_definitions  | f
+ processing_runs        | processing_runs_dataset_version_id_fkey                    | dataset_version_id                      | dataset_versions    | f
+ processing_runs        | processing_runs_pipeline_version_id_fkey                   | pipeline_version_id                     | pipeline_versions   | f
+ split_assignments      | split_assignments_split_id_dataset_version_id_fkey         | split_id, dataset_version_id            | splits              | f
+ split_assignments      | split_assignments_subject_id_dataset_version_id_fkey       | subject_id, dataset_version_id          | subjects            | f
+ splits                 | splits_experiment_id_dataset_version_id_fkey               | experiment_id, dataset_version_id       | experiments         | f
+ subject_labels         | subject_labels_label_definition_id_dataset_version_id_fkey | label_definition_id, dataset_version_id | label_definitions   | f
+ subject_labels         | subject_labels_label_definition_id_value_fkey              | label_definition_id, value              | label_values        | f
+ subject_labels         | subject_labels_subject_id_dataset_version_id_fkey          | subject_id, dataset_version_id          | subjects            | f
+ benchmark_measurements | benchmark_measurements_benchmark_run_id_variant_fkey       | benchmark_run_id, variant               | benchmark_plans     | t
+ benchmark_plans        | benchmark_plans_benchmark_run_id_fkey                      | benchmark_run_id                        | benchmark_runs      | t
+ dataset_files          | dataset_files_dataset_version_id_fkey                      | dataset_version_id                      | dataset_versions    | t
+ dataset_versions       | dataset_versions_dataset_id_fkey                           | dataset_id                              | datasets            | t
+ datasets               | datasets_source_id_fkey                                    | source_id                               | data_sources        | t
+ label_definitions      | label_definitions_dataset_version_id_fkey                  | dataset_version_id                      | dataset_versions    | t
+ label_values           | label_values_label_definition_id_fkey                      | label_definition_id                     | label_definitions   | t
+ metrics                | metrics_evaluation_run_id_fkey                             | evaluation_run_id                       | evaluation_runs     | t
+ samples                | samples_subject_id_fkey                                    | subject_id                              | subjects            | t
+ subjects               | subjects_dataset_version_id_fkey                           | dataset_version_id                      | dataset_versions    | t
+ tissue_sections        | tissue_sections_sample_id_fkey                             | sample_id                               | samples             | t
+(31 rows)
+
+ fixture_db_size 
+-----------------
+ 10094 kB
+(1 row)
+

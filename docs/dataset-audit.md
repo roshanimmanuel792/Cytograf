@@ -1,0 +1,107 @@
+# Dataset Audit
+
+> Fill with evidence from the primary source. Unknown values must remain unknown until verified.
+
+Audit of candidate **GSE301720**, checked 2026-10-21 (two passes). Every value comes from one of these sources:
+- the GEO SOFT records (series, samples, platform) and the GEO supplementary file list;
+- PubMed/PMC metadata and the PMC article page;
+- the NCBI policies page;
+- the authors' public code repository;
+- the downloaded small files listed in the appendix.
+
+"Not verified" means the value was not found in any of these sources.
+
+## Source
+- Dataset name/accession: GSE301720, "Integrated single-cell and spatial analysis identifies context-dependent myeloid-T cell interactions in head and neck cancer immune checkpoint blockade response". BioProject PRJNA1285460.
+- Primary URL: https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE301720 (public since Feb 16 2026; last updated May 19 2026).
+- Related paper/DOI: Clin Cancer Res 2026 Jun 15, PMID 41837744, PMC13093465, doi:10.1158/1078-0432.CCR-25-2300.
+- License/terms: **partly verified.** GEO has no per-series licence field. The NCBI policies page (Molecular Data Usage, https://www.ncbi.nlm.nih.gov/home/about/policies/) states "NCBI itself places no restrictions on the use or distribution of the data contained therein". It also says submitters "may claim patent, copyright, or other intellectual property rights in all or a portion of the data", and that NCBI "is not in a position to assess the validity of such claims". No submitter claim is visible in the GEO record, but that is not verified beyond the record itself. The GEO-specific disclaimer page blocks scripted access and was not read. Working policy: use the data for research, cite the paper and the accession, and keep raw files out of Git. The authors' analysis code is MIT-licensed; that licence covers the code, not the data.
+- Date checked: 2026-10-21.
+- Files and checksums: GEO publishes sizes but no checksums. Each sample has 9 files (matrix.mtx.gz, barcodes, features, tissue_positions_list, scalefactors_json, 2 tissue PNGs, 2 fiducial/detection JPGs). There is also an archive, `GSE301720_RAW.tar`, of 427,530,240 bytes. SHA-256 values for the 25 small files downloaded so far are in the appendix. The matrices (24–75 MB each) were not downloaded, so they have no checksums yet.
+
+## Study and assay
+- Species: Homo sapiens (taxid 9606).
+- Assay/platform: 10X Visium on FFPE tissue, Human Transcriptome Probe Set v1, processed with SpaceRanger v1.3.1. Sequenced on Illumina NovaSeq X Plus (GPL34284).
+- Spatial coordinates: **yes.** `tissue_positions_list.csv` has no header (SpaceRanger 1.x format) and 6 columns: barcode, in_tissue, array_row, array_col, pxl_row_in_fullres, pxl_col_in_fullres. Each sample has the full 4,992-position array. `scalefactors_json` gives the spot diameter, the fiducial diameter, and hires/lowres image scale factors.
+- Expression format: filtered Matrix Market counts. Barcode count equals the in-tissue spot count in all 8 samples. `features.tsv` has 17,943 features, all "Gene Expression" with Ensembl IDs (checked on GSM9087747).
+- Independent subjects: **8 patients.** The series summary says "spot-resolved spatial RNA-Seq from 8 patients", and the overall design says "8 head and neck cancer patient samples". GEO gives no separate patient identifier. `Sample_title` is a library name (e.g. `CK17-12-E6`) and the meaning of its suffixes is not verified.
+- Samples: 8 (GSM9087747–GSM9087754), one per patient.
+- Tissue sections: 8, one Visium capture area each. The extraction protocol says "four samples per Visium slide", which implies 2 slides. **Which samples share a slide is not verified.**
+- Cells/spots: 19,047 in-tissue spots (spots, not single cells; a Visium spot can hold several cells).
+- Metadata files: none beyond the GEO sample characteristics. The paper's Supplementary Table 1 (`NIHMS2158099-supplement-14.docx`) and Supplementary Methods (`…-16.pdf`) are listed on PMC, but scripted downloads returned a bot-check page, so they were **not read**.
+- Storage implication: raw files are Matrix Market + TSV/CSV/JSON/PNG/JPG. They stay immutable under `data/raw/` and are checksummed in `dataset_files`. Processed per-section AnnData is written to `.h5ad` and registered as an `artifact`. Zarr is deferred: the data fits in memory, so chunked out-of-core access isn't needed (8 matrices of 24–75 MB compressed).
+
+| GSM | Title | Tissue | Response status | In-tissue spots | matrix.mtx.gz bytes |
+|---|---|---|---|---:|---:|
+| GSM9087747 | CK17-5 | Oropharynx | Responder | 2,261 | 75,387,520 |
+| GSM9087748 | CK17-7 | Oropharynx | Non-Responder | 2,948 | 59,676,490 |
+| GSM9087749 | CK17-12-E6 | Oropharynx | Non-Responder | 2,606 | 43,218,756 |
+| GSM9087750 | CK17-19 | Oropharynx | Non-Responder | 2,511 | 43,814,162 |
+| GSM9087751 | CK17-25 | Nasal Cavity | Responder | 2,945 | 55,207,160 |
+| GSM9087752 | CK17-129-4 | Oropharynx | Responder | 1,642 | 36,783,142 |
+| GSM9087753 | CK17-159-2 | Oropharynx | Responder | 1,526 | 24,523,323 |
+| GSM9087754 | CK17-208 | Oral Cavity | Non-Responder | 2,608 | 31,802,334 |
+
+## Label audit
+- Treatment-response/resistance outcome present?: **Yes.** The labels are Responder and Non-Responder for immune checkpoint blockade (ICB).
+- Exact field/column: GEO `!Sample_characteristics_ch1 = response status: <value>`.
+- Granularity: recorded on the GEO sample, but it is a **patient-level** clinical outcome. Spots inherit it and are **not** independent labelled observations.
+- Definitions and provenance: **response criterion not verified.** Neither GEO nor the main PMC text defines how Responder or Non-Responder was assigned (no RECIST or time-window definition was found). The PMC Methods state that patients "had received at least 1 cycle of pembrolizumab-based therapy" between Jan 1 2017 and Jul 1 2022. Inclusion required "sufficient pre-ICB archival formalin-fixed paraffin embedded (FFPE) tissue". The Visium Methods say the 8 FFPE blocks came "from ICB-treated HNSCC patients" and were "selected". This is consistent with pre-treatment tissue, but per-sample timing, agent and selection criteria are not stated.
+- Selection observation (authors' code, not interpreted): in `huydinhlab/Golfinos_Owens_HNSCC_ICI`, `Fig1_final.Rmd` and `Supplemental_Figs_final.Rmd` filter out Visium-style sample names `ck17_209`, `ck17_21` and `ck17_27`. None of these is in GEO. More Visium sections may therefore have been profiled than were deposited. Why they were excluded is unknown, which is a possible selection effect on the deposited 8.
+- Class counts at independent-subject level: 4 Responder, 4 Non-Responder. At spot level: 8,374 Responder and 10,673 Non-Responder.
+- Missingness/ambiguity: no missing labels. HPV status, treatment line, the exact agent and the response criterion are all unknown.
+- Nested/repeated measurements: spots are nested in sections, sections in samples, samples in patients. Visium slides (2, assignment unknown) are a possible batch level crossing patients.
+- Does study design support the proposed task?: **not for predictive claims.** See below.
+
+## Evaluation eligibility
+- Can independent subjects be separated across splits?: yes, mechanically, because there is one sample per patient. Leave-one-patient-out gives 8 folds, each with a single test patient.
+- Independent subjects per class: 4 / 4.
+- Confounders and leakage risks:
+  - Anatomical site is unbalanced: 6 oropharynx, 1 nasal cavity (Responder), 1 oral cavity (Non-Responder). Site alone separates the 2 non-oropharynx patients.
+  - Slide batch: 2 slides of 4 with unknown assignment. If they line up with response, batch and label cannot be told apart.
+  - HPV status (strongly linked to oropharyngeal biology and ICB outcome) is not available.
+  - Spot-level splitting would leak the patient label. Splits must be at patient level.
+  - Possible selection effect: at least 3 further Visium-named samples appear in the authors' code but not in GEO (see Label audit).
+- Metrics and justification: with 8 patient-level predictions, AUROC can only take a few discrete values, and any uncertainty interval would span most of [0, 1]. No metric from this cohort could support a generalisation claim.
+- Decision: **`exploratory only`**. Predictive-claim eligibility is `more evidence required`.
+- Evidence-based rationale: the response labels exist and are balanced, but there are only 8 independent patients. Those patients are confounded by site and possibly slide, and the label definition has not been verified. So SpatialRx should do exploratory spatial analysis: QC, spot clustering, spatial neighbourhood statistics and ligand–receptor co-localisation, with descriptive Responder vs Non-Responder summaries at patient level. Any expression-only vs expression + spatial comparison would be a leakage-safe methods demonstration (leave-one-patient-out) whose results are reported as non-generalisable. Whether to run that demonstration at all is an open decision for review.
+- Possible larger source (candidate, **not verified**): the paper also reports CosMx single-cell data from 26 patients, deposited on Dryad. Its labels, terms and format would need a separate audit.
+
+## Open items (do not block DBMS work)
+1. Response criterion and per-patient clinical data: read Supplementary Table 1 and the Supplementary Methods manually in a browser.
+2. Slide assignment for the 8 sections: not in GEO, the main text or the code. Ask the authors, or leave as NULL.
+3. Reason the samples `ck17_209`, `ck17_21` and `ck17_27` were excluded.
+4. GEO-specific disclaimer text: read manually.
+
+## Implications for OmniEvidence
+- Real-data volume is small: 1 source, 1 dataset, 1 version, 8 subjects, samples and sections, 1 label definition, and 73 files (8 × 9 per-sample files + the archive). Real data proves correctness and lineage. DBMS scale benchmarks must use clearly labelled synthetic metadata.
+- The ~19k spots (coordinates and counts) stay in H5AD. SQL stores the file manifest, checksums and per-section summaries.
+
+## Appendix: SHA-256 of downloaded small files (2026-10-21)
+```text
+235e8f7a062ba30bdefd227229aa293ce44905323d940d23f16caa3a08c6a6c6  GSM9087747_CK17-5_barcodes.tsv.gz
+7698a2517652ca93ffd797166e67d739a8d415e44e1e62e5b0646c6216b6fc51  GSM9087747_CK17-5_features.tsv.gz
+e5e454ffdb9b7258187cfa0c8f9f5a72c40b5ad8867c3830bb21a2881ed51ef7  GSM9087747_CK17-5_scalefactors_json.json.gz
+8391e220301aea52f771e06e43ed15578aca6df0ff82e003af1a35786b0282c7  GSM9087747_CK17-5_tissue_positions_list.csv.gz
+8d6659257a117575c4dae698f044485623c62b8d7f15bca64077b8c3a93205ef  GSM9087748_CK17-7_barcodes.tsv.gz
+4b285167b443cbb7068cc9c88e3aa0b299e17ba095806a0b0e19ff27e65d30de  GSM9087748_CK17-7_scalefactors_json.json.gz
+b6461e9904dcb88e63027f201a18826926615627853f0d8bb3ab64c6dbb52b89  GSM9087748_CK17-7_tissue_positions_list.csv.gz
+a2a77ca12b8fb3713ffc37a7dce22ba2f79d713fa7e695d40e81c28d04c60781  GSM9087749_CK17-12-E6_barcodes.tsv.gz
+4a421b1aad00d4c2b18a435e5728c158b712d69c647795a27c89cdea635b490a  GSM9087749_CK17-12-E6_scalefactors_json.json.gz
+3fb6304984b12def4c6b5bb2f3a276c01da4ed4d889d12888363ba29eafa9b10  GSM9087749_CK17-12-E6_tissue_positions_list.csv.gz
+9f0c162191331472e2188ec6457e7eb928ff0505b046bde30f727fa0f525e8be  GSM9087750_CK17-19_barcodes.tsv.gz
+3d74e2857fcda33710189202d40c67664bcc140f9efa12809cd4a1665fdb36b7  GSM9087750_CK17-19_scalefactors_json.json.gz
+4b4281972994c84976bfd958b6fd8a92f45185ab114765bc99d572a2d6f0a9b9  GSM9087750_CK17-19_tissue_positions_list.csv.gz
+87d64b21dcb9eacfdae072fcaa26ae4c03987ddf3ad35068a3b9b1721e34422a  GSM9087751_CK17-25_barcodes.tsv.gz
+123a9e2af1617b2fbf421ef60a1377f3b68bfd1bc8a3c9bac036e04a4c3e2891  GSM9087751_CK17-25_scalefactors_json.json.gz
+5a88eb8aaf4813e151e2652e571bc08db5afaa5ac0add6117733b77891c5ac78  GSM9087751_CK17-25_tissue_positions_list.csv.gz
+f3dd9cb943307b579939f1d40f416e0feb2d0c938c21a168ba730da89f81ce9e  GSM9087752_CK17-129-4_barcodes.tsv.gz
+2076856367735f7c03617196a374f592110ccb3df713d61676b7e03939fd83f1  GSM9087752_CK17-129-4_scalefactors_json.json.gz
+ebd226686c768430140f3fdcb5a91fd0996f048cfe149de7a68bea2f8ee98278  GSM9087752_CK17-129-4_tissue_positions_list.csv.gz
+029d3f20ee26c87f3a86f08e2179eda2b52eb69e4d12ab8480c943adf54ad84e  GSM9087753_CK17-159-2_barcodes.tsv.gz
+a5f68ddfba5900652d67aedf91b8030d3f9b6ffacdb4f852b7f9b4f4d863a0d5  GSM9087753_CK17-159-2_scalefactors_json.json.gz
+cde2335c39cb2356f64d46d81612c42597f811eacb2aa1c635a10c36d9f46961  GSM9087753_CK17-159-2_tissue_positions_list.csv.gz
+a1b3dc05e90007ad53c3cecdbd4ab00d1622827e4e5d15a98bd0870d2e4eb9b0  GSM9087754_CK17-208_barcodes.tsv.gz
+e54d613013e00de05f9eac23fce7d2727c0bb556cee681a46e8ebdf72ec0caa9  GSM9087754_CK17-208_scalefactors_json.json.gz
+98613d5457a68036120248b85265104c06ad5821e15969d39d81e68aa20ed206  GSM9087754_CK17-208_tissue_positions_list.csv.gz
+```
