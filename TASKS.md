@@ -92,11 +92,11 @@ Mark `[x]` only after implementation and verification; use `[~]` for active work
 - [ ] Experiment/lineage endpoints.
 - [ ] Metrics/comparison endpoint.
 - [ ] Benchmark results endpoint.
-- [x] Dataset registry dashboard. (Streamlit Overview)
-- [x] Provenance explorer.
-- [x] Experiment comparison view.
-- [x] Benchmark/query-plan view.
-- [x] Error, empty, and loading states. (empty-state hints on every page; errors surface via Streamlit)
+- [x] Dataset registry dashboard. (site `/` and `/registry`, Astro; replaced Streamlit 2026-10-25)
+- [x] Provenance explorer. (site `/lineage`)
+- [x] Experiment comparison view. (site `/science`: slope chart, spatial maps)
+- [x] Benchmark/query-plan view. (site `/benchmarks`: IQR charts, plan diffs)
+- [~] Error, empty, and loading states. (static site built from exported data; spot maps load lazily; no empty-state for an unexported registry yet)
 
 ## M9 — release
 - [ ] Backup/restore procedure and test on disposable DB.

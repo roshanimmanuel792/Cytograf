@@ -1,0 +1,59 @@
+---
+import '@fontsource-variable/inter';
+import '../styles/global.css';
+import { ClientRouter } from 'astro:transitions';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { site } from '../content/site';
+
+interface Props { title?: string; description?: string; tone?: 'light' | 'dark' }
+const { title, description = site.description } = Astro.props;
+const fullTitle = title ? `${title} — ${site.name}` : `${site.name} — ${site.tagline}`;
+
+// One transition language for every route: the old page lifts away, the new one rises through a mask.
+const pageTurn = {
+  forwards: {
+    old: { name: 'page-out', duration: '0.42s', easing: 'cubic-bezier(0.76, 0, 0.24, 1)', fillMode: 'both' },
+    new: { name: 'page-in', duration: '0.75s', easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fillMode: 'both', delay: '0.12s' },
+  },
+  backwards: {
+    old: { name: 'page-back-out', duration: '0.42s', easing: 'cubic-bezier(0.76, 0, 0.24, 1)', fillMode: 'both' },
+    new: { name: 'page-back-in', duration: '0.7s', easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fillMode: 'both', delay: '0.1s' },
+  },
+};
+---
+<!doctype html>
+<html lang="en" transition:animate="none">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#f5f4f0" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <script is:inline>
+      // Before paint: enable JS-dependent pre-states, and decide whether the one-time home intro plays.
+      document.documentElement.classList.add('js');
+      try {
+        if (location.pathname === '/' && !sessionStorage.getItem('oe-intro') &&
+            !matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('has-intro');
+      } catch (e) {}
+    </script>
+    <ClientRouter />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <div class="intro" aria-hidden="true">
+      <div class="intro__mark"><svg width="22" height="22" viewBox="0 0 22 22"><path d="M11 1 21 11 11 21 1 11Z" fill="#a3213f"/></svg>OmniEvidence</div>
+    </div>
+    <Header />
+    <main id="main" transition:name="page" transition:animate={pageTurn}>
+      <slot />
+      <Footer />
+    </main>
+    <div class="cursor" aria-hidden="true" transition:persist><span>View</span></div>
+    <script>import '../motion/index';</script>
+  </body>
+</html>

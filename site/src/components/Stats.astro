@@ -1,0 +1,44 @@
+---
+import { stats } from '../content/site';
+---
+<section class="stats night section" data-tone="dark" data-chapter="Evidence" aria-labelledby="ev-title">
+  <div class="wrap">
+    <div class="head grid">
+      <p class="label col-a"><span class="dot"></span>04 — Evidence</p>
+      <h2 id="ev-title" class="h1 col-b" data-reveal="line">
+        <span class="ln"><span>Measured,</span></span>
+        <span class="ln"><span>not <em class="accent">claimed.</em></span></span>
+      </h2>
+    </div>
+    <ol class="list">
+      {stats.map((s, i) => (
+        <li class="stat" data-reveal data-delay={(i % 3) * 0.08}>
+          <span class="i num muted">{String(i + 1).padStart(2, '0')}</span>
+          <p class="n num"><span data-count={s.n}>{s.n.toLocaleString('en-US')}</span>{s.suffix}</p>
+          <p class="l">{s.label}</p>
+          <p class="note muted">{s.note}</p>
+        </li>
+      ))}
+    </ol>
+  </div>
+</section>
+
+<style>
+  .head { align-items: end; margin-bottom: var(--s-8); }
+  .col-a { grid-column: 1 / span 4; }
+  .col-b { grid-column: 5 / -1; }
+  .list { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: var(--gutter); row-gap: var(--s-8); }
+  .stat { grid-column: span 2; border-top: 1px solid var(--line); padding-top: var(--s-4); display: grid; gap: var(--s-2); align-content: start; }
+  .stat:nth-child(4) { grid-column: 2 / span 2; }
+  .stat:nth-child(5) { grid-column: 4 / span 2; }
+  .i { font-size: var(--step--1); }
+  .n { font-size: clamp(3rem, 2rem + 4.6vw, 6.6rem); font-weight: 500; letter-spacing: -0.05em; line-height: 0.95; margin-top: var(--s-3); }
+  .l { font-size: var(--step-1); font-weight: 520; }
+  .note { font-size: 0.9rem; max-width: 30ch; }
+  @media (max-width: 900px) {
+    .col-a, .col-b { grid-column: 1 / -1; }
+    .col-b { margin-top: var(--s-4); }
+    .list { grid-template-columns: 1fr; }
+    .stat, .stat:nth-child(4), .stat:nth-child(5) { grid-column: 1 / -1; }
+  }
+</style>

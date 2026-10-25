@@ -1,0 +1,441 @@
+{
+ "catalog": [
+  {
+   "table_name": "artifacts",
+   "n_rows": 2,
+   "n_pk": 1,
+   "n_fk": 1,
+   "n_unique": 2,
+   "n_check": 2,
+   "n_indexes": 3,
+   "n_triggers": 0
+  },
+  {
+   "table_name": "audit_events",
+   "n_rows": 15,
+   "n_pk": 1,
+   "n_fk": 0,
+   "n_unique": 0,
+   "n_check": 0,
+   "n_indexes": 1,
+   "n_triggers": 0
+  },
+  {
+   "table_name": "benchmark_measurements",
+   "n_rows": 660,
+   "n_pk": 1,
+   "n_fk": 1,
+   "n_unique": 0,
+   "n_check": 3,
+   "n_indexes": 1,
+   "n_triggers": 0
+  },
+  {
+   "table_name": "benchmark_plans",
+   "n_rows": 33,
+   "n_pk": 1,
+   "n_fk": 1,
+   "n_unique": 0,
+   "n_check": 0,
+   "n_indexes": 1,
+   "n_triggers": 0
+  },
+  {
+   "table_name": "benchmark_runs",
+   "n_rows": 13,
+   "n_pk": 1,
+   "n_fk": 1,
+   "n_unique": 0,
+   "n_check": 3,
+   "n_indexes": 1,
+   "n_triggers": 0
+  },
+  {
+   "table_name": "benchmark_scenarios",
+   "n_rows": 4,
+   "n_pk": 1,
+   "n_fk": 0,
+   "n_unique": 1,
+   "n_check": 1,
+   "n_indexes": 2,
+   "n_triggers": 0
+  },
+  {
+   "table_name": "data_sources",
+   "n_rows": 1,
+   "n_pk": 1,
+   "n_fk": 0,
+   "n_unique": 1,
+   "n_check": 0,
+   "n_indexes": 2,
+   "n_triggers": 0
+  },
+  {
+   "table_name": "dataset_files",
+   "n_rows": 74,
+   "n_pk": 1,
+   "n_fk": 1,
+   "n_unique": 1,
+   "n_check": 4,
+   "n_indexes": 2,
+   "n_triggers": 0
+  },
+  {
+   "table_name": "dataset_versions",
+   "n_rows": 1,
+   "n_pk": 1,
+   "n_fk": 1,
+   "n_unique": 3,
+   "n_check": 1,
+   "n_indexes": 4,
+   "n_triggers": 0
+  },
+  {
+   "table_name": "datasets",
+   "n_rows": 1,
+   "n_pk": 1,
+   "n_fk": 1,
+   "n_unique": 1,
+   "n_check": 0,
+   "n_indexes": 2,
+   "n_triggers": 0
+  },
+  {
+   "table_name": "evaluation_runs",
+   "n_rows": 3,
+   "n_pk": 1,
+   "n_fk": 4,
+   "n_unique": 0,
+   "n_check": 6,
+   "n_indexes": 5,
+   "n_triggers": 2
+  },
+  {
+   "table_name": "experiments",
+   "n_rows": 2,
+   "n_pk": 1,
+   "n_fk": 2,
+   "n_unique": 2,
+   "n_check": 0,
+   "n_indexes": 3,
+   "n_triggers": 0
+  },
+  {
+   "table_name": "feature_sets",
+   "n_rows": 3,
+   "n_pk": 1,
+   "n_fk": 1,
+   "n_unique": 2,
+   "n_check": 3,
+   "n_indexes": 3,
+   "n_triggers": 0
+  },
+  {
+   "table_name": "import_jobs",
+   "n_rows": 1,
+   "n_pk": 1,
+   "n_fk": 2,
+   "n_unique": 0,
+   "n_check": 6,
+   "n_indexes": 3,
+   "n_triggers": 2
+  },
+  {
+   "table_name": "label_definitions",
+   "n_rows": 1,
+   "n_pk": 1,
+   "n_fk": 1,
+   "n_unique": 2,
+   "n_check": 1,
+   "n_indexes": 3,
+   "n_triggers": 0
+  },
+  {
+   "table_name": "label_values",
+   "n_rows": 2,
+   "n_pk": 1,
+   "n_fk": 1,
+   "n_unique": 0,
+   "n_check": 0,
+   "n_indexes": 1,
+   "n_triggers": 0
+  },
+  {
+   "table_name": "metric_definitions",
+   "n_rows": 4,
+   "n_pk": 1,
+   "n_fk": 0,
+   "n_unique": 0,
+   "n_check": 0,
+   "n_indexes": 1,
+   "n_triggers": 0
+  },
+  {
+   "table_name": "metrics",
+   "n_rows": 38,
+   "n_pk": 1,
+   "n_fk": 2,
+   "n_unique": 1,
+   "n_check": 7,
+   "n_indexes": 2,
+   "n_triggers": 0
+  },
+  {
+   "table_name": "model_configs",
+   "n_rows": 2,
+   "n_pk": 1,
+   "n_fk": 0,
+   "n_unique": 1,
+   "n_check": 1,
+   "n_indexes": 2,
+   "n_triggers": 0
+  },
+  {
+   "table_name": "pipeline_versions",
+   "n_rows": 1,
+   "n_pk": 1,
+   "n_fk": 0,
+   "n_unique": 1,
+   "n_check": 1,
+   "n_indexes": 2,
+   "n_triggers": 0
+  },
+  {
+   "table_name": "processing_runs",
+   "n_rows": 1,
+   "n_pk": 1,
+   "n_fk": 2,
+   "n_unique": 1,
+   "n_check": 6,
+   "n_indexes": 4,
+   "n_triggers": 2
+  },
+  {
+   "table_name": "samples",
+   "n_rows": 8,
+   "n_pk": 1,
+   "n_fk": 1,
+   "n_unique": 1,
+   "n_check": 0,
+   "n_indexes": 2,
+   "n_triggers": 0
+  },
+  {
+   "table_name": "split_assignments",
+   "n_rows": 128,
+   "n_pk": 1,
+   "n_fk": 2,
+   "n_unique": 0,
+   "n_check": 2,
+   "n_indexes": 2,
+   "n_triggers": 0
+  },
+  {
+   "table_name": "splits",
+   "n_rows": 2,
+   "n_pk": 1,
+   "n_fk": 1,
+   "n_unique": 2,
+   "n_check": 2,
+   "n_indexes": 3,
+   "n_triggers": 0
+  },
+  {
+   "table_name": "subject_labels",
+   "n_rows": 8,
+   "n_pk": 1,
+   "n_fk": 3,
+   "n_unique": 0,
+   "n_check": 0,
+   "n_indexes": 1,
+   "n_triggers": 0
+  },
+  {
+   "table_name": "subjects",
+   "n_rows": 8,
+   "n_pk": 1,
+   "n_fk": 1,
+   "n_unique": 2,
+   "n_check": 0,
+   "n_indexes": 3,
+   "n_triggers": 0
+  },
+  {
+   "table_name": "tissue_sections",
+   "n_rows": 8,
+   "n_pk": 1,
+   "n_fk": 1,
+   "n_unique": 1,
+   "n_check": 1,
+   "n_indexes": 2,
+   "n_triggers": 0
+  }
+ ],
+ "audit_rollup": [
+  {
+   "entity_table": "evaluation_runs",
+   "action": "status:pending",
+   "n": 3
+  },
+  {
+   "entity_table": "evaluation_runs",
+   "action": "status:running",
+   "n": 3
+  },
+  {
+   "entity_table": "evaluation_runs",
+   "action": "status:succeeded",
+   "n": 3
+  },
+  {
+   "entity_table": "import_jobs",
+   "action": "status:pending",
+   "n": 1
+  },
+  {
+   "entity_table": "import_jobs",
+   "action": "status:running",
+   "n": 1
+  },
+  {
+   "entity_table": "import_jobs",
+   "action": "status:succeeded",
+   "n": 1
+  },
+  {
+   "entity_table": "processing_runs",
+   "action": "status:pending",
+   "n": 1
+  },
+  {
+   "entity_table": "processing_runs",
+   "action": "status:running",
+   "n": 1
+  },
+  {
+   "entity_table": "processing_runs",
+   "action": "status:succeeded",
+   "n": 1
+  }
+ ],
+ "imports": [
+  {
+   "idempotency_key": "GSE301720@296c2ed02a0dcf95",
+   "status": "succeeded",
+   "dataset_version_id": 1,
+   "started": true,
+   "duration": 0.006405,
+   "error_summary": null
+  }
+ ],
+ "recent_audit": [
+  {
+   "audit_event_id": 15,
+   "event_time": "2026-10-24T17:54:20.363977+00:00",
+   "actor": "postgres",
+   "action": "status:succeeded",
+   "entity_table": "evaluation_runs",
+   "entity_id": 3,
+   "from_status": "running"
+  },
+  {
+   "audit_event_id": 14,
+   "event_time": "2026-10-24T17:54:20.362231+00:00",
+   "actor": "postgres",
+   "action": "status:running",
+   "entity_table": "evaluation_runs",
+   "entity_id": 3,
+   "from_status": "pending"
+  },
+  {
+   "audit_event_id": 13,
+   "event_time": "2026-10-24T17:54:20.361413+00:00",
+   "actor": "postgres",
+   "action": "status:pending",
+   "entity_table": "evaluation_runs",
+   "entity_id": 3,
+   "from_status": null
+  },
+  {
+   "audit_event_id": 12,
+   "event_time": "2026-10-24T17:54:20.352906+00:00",
+   "actor": "postgres",
+   "action": "status:succeeded",
+   "entity_table": "evaluation_runs",
+   "entity_id": 2,
+   "from_status": "running"
+  },
+  {
+   "audit_event_id": 11,
+   "event_time": "2026-10-24T17:54:20.349708+00:00",
+   "actor": "postgres",
+   "action": "status:running",
+   "entity_table": "evaluation_runs",
+   "entity_id": 2,
+   "from_status": "pending"
+  },
+  {
+   "audit_event_id": 10,
+   "event_time": "2026-10-24T17:54:20.348720+00:00",
+   "actor": "postgres",
+   "action": "status:pending",
+   "entity_table": "evaluation_runs",
+   "entity_id": 2,
+   "from_status": null
+  },
+  {
+   "audit_event_id": 9,
+   "event_time": "2026-10-24T17:54:20.168881+00:00",
+   "actor": "postgres",
+   "action": "status:succeeded",
+   "entity_table": "evaluation_runs",
+   "entity_id": 1,
+   "from_status": "running"
+  },
+  {
+   "audit_event_id": 8,
+   "event_time": "2026-10-24T17:54:20.157942+00:00",
+   "actor": "postgres",
+   "action": "status:running",
+   "entity_table": "evaluation_runs",
+   "entity_id": 1,
+   "from_status": "pending"
+  },
+  {
+   "audit_event_id": 7,
+   "event_time": "2026-10-24T17:54:20.155984+00:00",
+   "actor": "postgres",
+   "action": "status:pending",
+   "entity_table": "evaluation_runs",
+   "entity_id": 1,
+   "from_status": null
+  },
+  {
+   "audit_event_id": 6,
+   "event_time": "2026-10-24T17:54:19.898162+00:00",
+   "actor": "postgres",
+   "action": "status:succeeded",
+   "entity_table": "processing_runs",
+   "entity_id": 1,
+   "from_status": "running"
+  },
+  {
+   "audit_event_id": 5,
+   "event_time": "2026-10-24T17:54:19.491096+00:00",
+   "actor": "postgres",
+   "action": "status:running",
+   "entity_table": "processing_runs",
+   "entity_id": 1,
+   "from_status": "pending"
+  },
+  {
+   "audit_event_id": 4,
+   "event_time": "2026-10-24T17:54:19.485623+00:00",
+   "actor": "postgres",
+   "action": "status:pending",
+   "entity_table": "processing_runs",
+   "entity_id": 1,
+   "from_status": null
+  }
+ ]
+}

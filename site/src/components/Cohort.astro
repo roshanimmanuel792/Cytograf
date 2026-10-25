@@ -1,0 +1,81 @@
+---
+import cohort from '../data/cohort.json';
+const samples = cohort.samples;
+const group = (r: string) => cohort.compare.find((c) => c.label_value === r)!;
+---
+<section class="cohort paper-2" data-steps data-chapter="Cohort" aria-labelledby="cohort-title">
+  <div class="wrap grid">
+    <div class="left">
+      <div class="pin">
+        <p class="label"><span class="dot"></span>03 — The cohort</p>
+        <h2 id="cohort-title" class="h2" data-reveal="line">
+          <span class="ln"><span>Eight patients.</span></span>
+          <span class="ln"><span>One section each.</span></span>
+        </h2>
+        <div class="live" aria-live="polite">
+          {samples.map((s, i) => (
+            <dl class="card" data-at={i}>
+              <dd class="idx num">{String(i + 1).padStart(2, '0')}<span class="muted"> / 0{samples.length}</span></dd>
+              <dd class="key">{s.sample_key} <span class="muted">· {s.source_accession}</span></dd>
+              <div class="row">
+                <div><dt class="label">Site</dt><dd>{s.tissue_site}</dd></div>
+                <div><dt class="label">Spots in tissue</dt><dd class="num">{s.spots.toLocaleString('en-US')}</dd></div>
+                <div><dt class="label">Label</dt><dd><span class={`tag ${s.response === 'Responder' ? 'tag--accent' : 'tag--neutral'}`}>{s.response}</span></dd></div>
+              </div>
+            </dl>
+          ))}
+        </div>
+        <p class="note muted">Labels belong to patients, not spots: {group('Responder').n_subjects} vs {group('Non-Responder').n_subjects}.
+          Medians {group('Responder').median_spots_per_subject.toLocaleString('en-US')} vs {group('Non-Responder').median_spots_per_subject.toLocaleString('en-US')} spots per patient,
+          aggregated per patient first. Too few to predict; enough to describe.</p>
+      </div>
+    </div>
+    <ol class="right">
+      {samples.map((s, i) => (
+        <li class="slide" data-step>
+          <figure class="frame" data-reveal="mask" data-cursor="Explore">
+            <img class="tissue" data-parallax src={`/tissue/${s.sample_key}.webp`} loading={i < 2 ? 'eager' : 'lazy'} decoding="async"
+                 width="1120" height="1120" alt={`H&E tissue section ${s.sample_key}, ${s.tissue_site}`} />
+          </figure>
+          <p class="mcap"><span class="num">{String(i + 1).padStart(2, '0')}</span> {s.sample_key} · {s.tissue_site} · {s.spots.toLocaleString('en-US')} spots · {s.response}</p>
+        </li>
+      ))}
+    </ol>
+  </div>
+</section>
+
+<style>
+  .cohort { padding-block: var(--s-9); }
+  .left { grid-column: 1 / span 5; }
+  .pin { position: sticky; top: calc(var(--header-h) + var(--s-6)); }
+  .pin .h2 { margin: var(--s-4) 0 var(--s-7); }
+  .live { position: relative; height: 13.5rem; }
+  /* leaving card vanishes fast; the incoming one waits for it, then rises: never two cards on screen at once */
+  .card { position: absolute; inset: 0; display: grid; align-content: start; gap: var(--s-2);
+    opacity: 0; transform: translateY(14px); transition: opacity 140ms linear, transform 0s linear 140ms; }
+  .card.now { opacity: 1; transform: none;
+    transition: opacity var(--d-base) var(--ease-out) 140ms, transform var(--d-slow) var(--ease-out) 140ms; }
+  .idx { font-size: var(--step-5); font-weight: 520; letter-spacing: -0.045em; line-height: 0.9; }
+  .idx .muted { font-size: var(--step-1); letter-spacing: 0; font-weight: 400; }
+  .key { font-size: var(--step-1); font-weight: 520; }
+  .row { display: flex; flex-wrap: wrap; gap: var(--s-3) var(--s-6); margin-top: var(--s-3); }
+  .row dd { margin-top: 0.2rem; }
+  .card .tag--neutral { background: var(--paper-3); }
+  .note { font-size: var(--step--1); max-width: 40ch; border-top: 1px solid var(--line); padding-top: var(--s-4); margin-top: var(--s-5); }
+
+  .right { grid-column: 7 / -1; display: grid; gap: 18vh; padding-block: 12vh; }
+  .slide .frame { aspect-ratio: 1; background: var(--paper); }
+  .slide img { width: 100%; height: 112%; object-fit: cover; margin-top: -6%; }
+  .slide:nth-child(even) .frame { margin-left: 12%; }
+  .slide:nth-child(odd) .frame { margin-right: 12%; }
+  .mcap { display: none; font-size: var(--step--1); margin-top: var(--s-3); }
+
+  @media (max-width: 900px) {
+    .left { grid-column: 1 / -1; }
+    .pin { position: relative; top: 0; }
+    .live { display: none; }
+    .right { grid-column: 1 / -1; gap: var(--s-7); padding-block: var(--s-4); }
+    .slide .frame { margin: 0 !important; }
+    .mcap { display: block; }
+  }
+</style>

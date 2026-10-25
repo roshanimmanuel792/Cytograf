@@ -1,0 +1,61 @@
+---
+import { nav, site } from '../content/site';
+import overview from '../data/overview.json';
+const commands = [
+  ['Start the database', 'db/cluster.sh start'],
+  ['Build the schema', 'uv run alembic upgrade head'],
+  ['Prove the rules hold', 'uv run pytest'],
+  ['Register the real data', 'uv run python -m omnievidence.ingest data/raw/GSE301720 GSE301720 v1-full'],
+  ['Run the evaluations', 'uv run python -m omnievidence.spatialrx'],
+  ['Measure the indexes', 'uv run python benchmarks/run.py S M'],
+  ['Refresh this site', 'uv run python -m omnievidence.export_site'],
+];
+---
+<footer class="footer night" data-tone="dark" id="run">
+  <div class="wrap">
+    <div class="top grid">
+      <div class="lead">
+        <p class="label"><span class="dot"></span>The final chapter</p>
+        <h2 class="display" data-reveal="line">
+          <span class="ln"><span>Don’t trust it.</span></span>
+          <span class="ln"><span><em class="accent">Run it.</em></span></span>
+        </h2>
+        <p class="lede" data-reveal>Every claim on this site is reproducible from a clean checkout: the schema, the refusals,
+          the lineage, the timings and the science.</p>
+      </div>
+      <ol class="cmds" data-reveal>
+        {commands.map(([what, cmd], i) => (
+          <li><span class="n num">{String(i + 1).padStart(2, '0')}</span><span class="what">{what}</span><code>{cmd}</code></li>
+        ))}
+      </ol>
+    </div>
+    <div class="bottom">
+      <nav aria-label="Footer" class="fnav">
+        {nav.map((n) => <a href={n.href} class="link">{n.label}</a>)}
+      </nav>
+      <div class="refs">
+        <a class="link" href={site.source.href} rel="noopener">{site.source.label} ↗</a>
+        <a class="link" href={site.paper.href} rel="noopener">{site.paper.label} ↗</a>
+      </div>
+      <p class="fine muted">© 2026 OmniEvidence · data exported from PostgreSQL {overview.exported_at.replace('T', ' ')} ·
+        research use only, not clinical advice</p>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .footer { padding-block: var(--s-9) var(--s-6); }
+  .top { row-gap: var(--s-7); align-items: end; }
+  .lead { grid-column: 1 / span 6; }
+  .lead .display { margin: var(--s-4) 0 var(--s-5); }
+  .cmds { grid-column: 8 / -1; border-top: 1px solid var(--line); }
+  .cmds li { display: grid; grid-template-columns: 2.4rem 1fr; gap: 0.15rem var(--s-3); padding: var(--s-3) 0; border-bottom: 1px solid var(--line); }
+  .cmds .n { color: var(--muted); font-size: var(--step--1); grid-row: span 2; padding-top: 0.15rem; }
+  .cmds .what { font-size: 0.9rem; }
+  .cmds code { color: var(--accent); font-size: 0.8rem; overflow-wrap: anywhere; }
+  .bottom { margin-top: var(--s-9); padding-top: var(--s-5); border-top: 1px solid var(--line);
+    display: flex; flex-wrap: wrap; gap: var(--s-4) var(--s-7); align-items: baseline; }
+  .fnav, .refs { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5); font-size: 0.92rem; }
+  .fine { font-size: var(--step--1); margin-left: auto; }
+  @media (max-width: 900px) { .lead, .cmds { grid-column: 1 / -1; } .fine { margin-left: 0; } }
+</style>

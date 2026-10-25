@@ -1,0 +1,164 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import { refusals, schemaGroups } from '../content/site';
+import registry from '../data/registry.json';
+
+const byName = Object.fromEntries(registry.catalog.map((t) => [t.table_name, t]));
+const sum = (k: 'n_fk' | 'n_check' | 'n_unique' | 'n_indexes' | 'n_triggers') => registry.catalog.reduce((a, t) => a + t[k], 0);
+const rollup = (table: string, state: string) => registry.audit_rollup.find((r) => r.entity_table === table && r.action === `status:${state}`)?.n ?? 0;
+const states = ['pending', 'running', 'succeeded', 'failed'];
+const auditTables = [...new Set(registry.audit_rollup.map((r) => r.entity_table))];
+---
+<Base title="Registry & integrity" description="27 PostgreSQL tables whose rules are enforced by the database itself: keys, checks, triggers and roles.">
+  <PageHead index="01" label="Registry & integrity" lines={['The rules live', 'in the database,']} accent="not the app."
+    lede="Composite foreign keys, CHECK constraints, partial unique indexes, a lifecycle trigger and a least-privilege role. Every rule below is exercised by a test that tries to break it."
+    img="CK17-7"
+    facts={[['Tables', String(registry.catalog.length)], ['Foreign keys', String(sum('n_fk'))], ['Checks', String(sum('n_check'))],
+            ['Unique keys', String(sum('n_unique'))], ['Indexes', String(sum('n_indexes'))], ['Triggers', String(sum('n_triggers'))]]} />
+
+  <section class="section schema" aria-labelledby="schema-title">
+    <div class="wrap grid">
+      <div class="intro-col">
+        <p class="label"><span class="dot"></span>Schema · live from pg_catalog</p>
+        <h2 id="schema-title" class="h2" data-reveal="line"><span class="ln"><span>Five groups, one lineage.</span></span></h2>
+        <p class="muted prose" data-reveal>Row counts are exact (<code>count(*)</code> per table through <code>query_to_xml</code>);
+          constraint counts come from <code>pg_constraint</code>. Benchmark tables hold the raw timings shown on the benchmarks page.</p>
+      </div>
+      <div class="groups">
+        {schemaGroups.map((g) => (
+          <div class="group" data-reveal>
+            <p class="gid"><span class="num accent-ink">{g.id}</span> {g.title}</p>
+            <div class="scroll-x">
+              <table class="etable">
+                <thead><tr><th>Table</th><th class="r">Rows</th><th class="r">FK</th><th class="r">Check</th><th class="r">Unique</th><th class="r">Index</th><th class="r">Trigger</th></tr></thead>
+                <tbody>
+                  {g.tables.map((t) => byName[t] && (
+                    <tr><td><code>{t}</code></td><td class="r num">{byName[t].n_rows.toLocaleString('en-US')}</td><td class="r num">{byName[t].n_fk}</td>
+                      <td class="r num">{byName[t].n_check}</td><td class="r num">{byName[t].n_unique}</td><td class="r num">{byName[t].n_indexes}</td>
+                      <td class="r num">{byName[t].n_triggers || '–'}</td></tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section night refusals" data-tone="dark" aria-labelledby="ref-title">
+    <div class="wrap grid">
+      <div class="intro-col">
+        <p class="label"><span class="dot"></span>Refusals</p>
+        <h2 id="ref-title" class="h2" data-reveal="line">
+          <span class="ln"><span>Things the database</span></span><span class="ln"><span>will <em class="accent">not</em> let you do.</span></span>
+        </h2>
+        <p class="muted prose" data-reveal>Each line is a pytest case: it attempts the write and passes only if PostgreSQL rejects it
+          with exactly this SQLSTATE.</p>
+      </div>
+      <ol class="rlist">
+        {refusals.map((r, i) => (
+          <li data-reveal data-delay={(i % 4) * 0.04}>
+            <span class="n num muted">{String(i + 1).padStart(2, '0')}</span>
+            <span class="a">{r.attempt}</span>
+            <span class="rule muted">{r.rule}</span>
+            <code class="st">{r.state}</code>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <section class="section lifecycle" aria-labelledby="life-title">
+    <div class="wrap grid">
+      <div class="intro-col">
+        <p class="label"><span class="dot"></span>Lifecycle</p>
+        <h2 id="life-title" class="h2" data-reveal="line"><span class="ln"><span>Four states. Three legal moves.</span></span></h2>
+        <p class="muted prose" data-reveal>Import jobs, processing runs and evaluation runs share one trigger. Terminal rows are
+          immutable; failed attempts are kept, and a partial unique index allows a retry under the same idempotency key.</p>
+      </div>
+      <div class="flow" data-reveal aria-label="pending to running, then succeeded or failed">
+        <span class="st s-p">pending</span><span class="arr" aria-hidden="true">→</span><span class="st s-r">running</span>
+        <span class="fork" aria-hidden="true"><span>→</span><span>→</span></span>
+        <span class="ends"><span class="st s-s">succeeded</span><span class="st s-f">failed</span></span>
+      </div>
+      <div class="imports" data-reveal>
+        <p class="label">Import attempts · latest per idempotency key (Q2)</p>
+        <table class="etable">
+          <thead><tr><th>Idempotency key</th><th>Status</th><th class="r">Version</th><th class="r">Duration</th></tr></thead>
+          <tbody>{registry.imports.map((j) => (
+            <tr><td><code>{j.idempotency_key}</code></td><td><span class={`tag ${j.status === 'succeeded' ? 'tag--good' : j.status === 'failed' ? 'tag--accent' : 'tag--warn'}`}>{j.status}</span></td>
+              <td class="r num">{j.dataset_version_id ?? '–'}</td><td class="r num">{j.duration != null ? `${j.duration.toFixed(1)} s` : '–'}</td></tr>
+          ))}</tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section paper-2 audit" id="audit" aria-labelledby="audit-title">
+    <div class="wrap grid">
+      <div class="intro-col">
+        <p class="label"><span class="dot"></span>Audit trail</p>
+        <h2 id="audit-title" class="h2" data-reveal="line"><span class="ln"><span>Written by triggers,</span></span><span class="ln"><span>not by the app.</span></span></h2>
+        <p class="muted prose" data-reveal>A <code>SECURITY DEFINER</code> trigger records every status change with
+          <code>session_user</code>. The application role has no INSERT on <code>audit_events</code>, so it cannot forge or skip a row.</p>
+      </div>
+      <div class="audit-body">
+        <div class="roll" data-reveal>
+          {auditTables.map((t) => (
+            <div class="rt">
+              <code>{t}</code>
+              <div class="bars">{states.map((s) => (
+                <span class={`b b-${s}`} style={`--n:${rollup(t, s)}`} title={`${s}: ${rollup(t, s)}`}><span class="num">{rollup(t, s)}</span> {s}</span>
+              ))}</div>
+            </div>
+          ))}
+        </div>
+        <div class="scroll-x" data-reveal>
+          <table class="etable">
+            <thead><tr><th class="r">#</th><th>When (UTC)</th><th>Actor</th><th>Action</th><th>Entity</th><th>From</th></tr></thead>
+            <tbody>{registry.recent_audit.map((a) => (
+              <tr><td class="r num">{a.audit_event_id}</td><td class="num">{a.event_time.slice(0, 19).replace('T', ' ')}</td><td><code>{a.actor}</code></td>
+                <td>{a.action.replace('status:', '→ ')}</td><td><code>{a.entity_table}</code> #{a.entity_id}</td><td class="muted">{a.from_status ?? '—'}</td></tr>
+            ))}</tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .intro-col { grid-column: 1 / span 4; display: grid; gap: var(--s-4); align-content: start; position: sticky; top: calc(var(--header-h) + var(--s-6)); align-self: start; }
+  .groups, .rlist, .audit-body { grid-column: 6 / -1; display: grid; gap: var(--s-7); }
+  .gid { font-weight: 560; margin-bottom: var(--s-3); font-size: var(--step-1); }
+  .rlist { gap: 0; border-top: 1px solid var(--line); }
+  .rlist li { display: grid; grid-template-columns: 2.5rem 1fr auto 3.6rem; gap: var(--s-4); align-items: baseline;
+    padding: var(--s-4) 0; border-bottom: 1px solid var(--line); transition: padding var(--d-base) var(--ease-out); }
+  .rlist li:hover { padding-left: var(--s-2); }
+  .rlist .a { font-size: var(--step-1); }
+  .rlist .rule { font-size: var(--step--1); text-align: right; }
+  .rlist .st { color: var(--accent); text-align: right; }
+  .flow { grid-column: 6 / -1; display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-3); font-size: var(--step-1); }
+  .flow .st { padding: 0.5rem 1rem; border-radius: var(--radius-pill); box-shadow: inset 0 0 0 1px var(--line); font-weight: 520; }
+  .s-s { background: var(--ink); color: var(--paper); box-shadow: none !important; }
+  .s-f { color: var(--accent); }
+  .ends { display: grid; gap: var(--s-2); }
+  .fork { display: grid; color: var(--muted); }
+  .arr { color: var(--muted); }
+  .imports { grid-column: 6 / -1; margin-top: var(--s-7); display: grid; gap: var(--s-3); }
+  .roll { display: grid; gap: var(--s-4); }
+  .rt { display: grid; grid-template-columns: 10rem 1fr; gap: var(--s-4); align-items: center; }
+  .bars { display: flex; gap: var(--s-2); flex-wrap: wrap; }
+  .b { font-size: var(--step--1); padding: 0.3rem 0.7rem; border-radius: var(--radius-pill); background: var(--paper); }
+  .b-succeeded { background: var(--ink); color: var(--paper); }
+  .b-failed { color: var(--accent); }
+  @media (max-width: 1000px) {
+    .intro-col { grid-column: 1 / -1; position: relative; top: 0; margin-bottom: var(--s-6); }
+    .groups, .rlist, .audit-body, .flow, .imports { grid-column: 1 / -1; }
+    .rlist li { grid-template-columns: 2rem 1fr 3.4rem; }
+    .rlist .rule { grid-column: 2; grid-row: 2; text-align: left; }
+    .rt { grid-template-columns: 1fr; gap: var(--s-2); }
+  }
+</style>

@@ -1,0 +1,41 @@
+---
+// Shared opening for every inner page. The tissue visual carries transition:name="visual", so it morphs from the
+// home hero (or the previous page) instead of cutting: the site's continuous-surface signature.
+interface Props { index: string; label: string; lines: string[]; accent?: string; lede: string; img: string; facts?: [string, string][] }
+const { index, label, lines, accent, lede, img, facts = [] } = Astro.props;
+---
+<section class="head wrap" data-hero>
+  <div class="copy">
+    <p class="label" data-h="label"><span class="dot"></span>{index} — {label}</p>
+    <h1 class="h1" data-h="title">
+      {lines.map((l, i) => (
+        <span class="ln"><span>{i === lines.length - 1 && accent ? <>{l} <em class="accent">{accent}</em></> : l}</span></span>
+      ))}
+    </h1>
+    <p class="lede" data-h="lede">{lede}</p>
+  </div>
+  <figure class="visual" data-h="visual" transition:name="visual">
+    <img class="tissue" src={`/tissue/${img}.webp`} alt="" width="1120" height="1120" fetchpriority="high" />
+  </figure>
+  {facts.length > 0 && (
+    <dl class="facts" data-h="meta">
+      {facts.map(([k, v]) => <div><dt class="label">{k}</dt><dd class="num">{v}</dd></div>)}
+    </dl>
+  )}
+</section>
+
+<style>
+  .head { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gutter); align-items: end;
+    padding-top: calc(var(--header-h) + var(--s-8)); padding-bottom: var(--s-7); }
+  .copy { grid-column: 1 / span 8; position: relative; z-index: 1; }
+  .copy .h1 { margin: var(--s-4) 0 var(--s-5); }
+  .visual { grid-column: 9 / -1; grid-row: 1; align-self: center; opacity: 0.9; }
+  .visual img { width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; }
+  .facts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--s-4) var(--s-8); margin-top: var(--s-7);
+    padding-top: var(--s-4); border-top: 1px solid var(--line); }
+  .facts dd { font-size: var(--step-1); font-weight: 520; margin-top: 0.15rem; }
+  @media (max-width: 900px) {
+    .copy { grid-column: 1 / -1; grid-row: 2; }
+    .visual { grid-column: 4 / -4; grid-row: 1; }
+  }
+</style>

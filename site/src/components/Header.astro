@@ -1,0 +1,76 @@
+---
+import { nav } from '../content/site';
+---
+<header class="site-header" data-scrolled="false" data-tone="light" data-menu="closed" transition:persist>
+  <div class="bar wrap">
+    <a href="/" class="logo" aria-label="OmniEvidence home">
+      <svg width="16" height="16" viewBox="0 0 22 22" aria-hidden="true"><path d="M11 1 21 11 11 21 1 11Z" fill="currentColor"/></svg>
+      <span>OmniEvidence</span>
+    </a>
+    <nav class="links" aria-label="Primary">
+      {nav.slice(1).map((n) => <a data-nav href={n.href} class="link">{n.label}</a>)}
+    </nav>
+    <a href="#run" class="cta" data-magnetic>Run it <span aria-hidden="true">↓</span></a>
+    <button class="menu-toggle" aria-expanded="false" aria-controls="menu">
+      <span class="menu-word">Menu</span><span class="sr-only"> toggle navigation</span>
+    </button>
+  </div>
+  <div class="menu" id="menu">
+    <nav class="wrap" aria-label="Mobile">
+      {nav.map((n, i) => (
+        <a data-nav href={n.href} style={`--i:${i}`}><span class="mn">{String(i + 1).padStart(2, '0')}</span>{n.label}</a>
+      ))}
+      <a href="#run" class="menu-run" style={`--i:${nav.length}`}>Run it locally <span aria-hidden="true">↓</span></a>
+    </nav>
+  </div>
+</header>
+
+<style>
+  .site-header { position: fixed; inset: 0 0 auto 0; z-index: 50; color: var(--ink);
+    transition: color var(--d-base) var(--ease-out); }
+  .bar { display: flex; align-items: center; gap: var(--s-6); height: var(--header-h);
+    transition: height var(--d-base) var(--ease-out); position: relative; }
+  .bar::before { content: ''; position: absolute; inset: 0 calc(var(--gutter) * -1); z-index: -1;
+    background: color-mix(in srgb, var(--paper) 78%, transparent); backdrop-filter: blur(14px) saturate(1.2);
+    border-bottom: 1px solid transparent; opacity: 0; transition: opacity var(--d-base) var(--ease-out), background var(--d-base); }
+  [data-scrolled='true'] .bar { height: 56px; }
+  [data-scrolled='true'] .bar::before { opacity: 1; border-bottom-color: color-mix(in srgb, var(--line) 70%, transparent); }
+  [data-tone='dark'] { color: var(--night-ink); }
+  [data-tone='dark'] .bar::before { background: color-mix(in srgb, var(--night) 90%, transparent); border-bottom-color: transparent; }
+
+  .logo { display: inline-flex; align-items: center; gap: 0.55rem; font-weight: 600; letter-spacing: -0.02em; font-size: 1.02rem; }
+  .logo svg { color: var(--accent); transition: transform var(--d-slow) var(--ease-out); }
+  [data-tone='dark'] .logo svg { color: var(--accent-night); }
+  .logo:hover svg { transform: rotate(90deg); }
+  .links { margin-left: auto; display: flex; gap: var(--s-6); font-size: 0.92rem; }
+  .links a { opacity: 0.72; transition: opacity var(--d-fast) linear, background-size var(--d-base) var(--ease-out); }
+  .links a:hover, .links a[aria-current='page'] { opacity: 1; }
+  .links a[aria-current='page'] { background-size: 100% 1px; }
+  .cta { display: inline-flex; align-items: center; gap: 0.4rem; height: 2.4rem; padding: 0 1rem; border-radius: var(--radius-pill);
+    font-size: 0.88rem; font-weight: 500; box-shadow: inset 0 0 0 1px currentColor;
+    transition: background var(--d-base) var(--ease-out), color var(--d-base) var(--ease-out); }
+  .cta:hover { background: var(--ink); color: var(--paper); box-shadow: inset 0 0 0 1px var(--ink); }
+  [data-tone='dark'] .cta:hover { background: var(--night-ink); color: var(--night); }
+  .menu-toggle { display: none; margin-left: auto; height: 2.4rem; padding: 0 0.2rem; font-size: 0.86rem; font-weight: 500;
+    letter-spacing: var(--track-label); text-transform: uppercase; }
+
+  .menu { position: fixed; inset: 0; z-index: -1; background: var(--paper); color: var(--ink);
+    clip-path: inset(0 0 100% 0); transition: clip-path var(--d-slow) var(--ease-in-out); visibility: hidden; }
+  [data-menu='open'] .menu { clip-path: inset(0 0 0 0); visibility: visible; }
+  .menu nav { display: flex; flex-direction: column; padding-top: calc(var(--header-h) + var(--s-6)); }
+  .menu a { display: flex; align-items: baseline; gap: var(--s-4); font-size: var(--step-3); letter-spacing: -0.03em;
+    font-weight: 520; padding: var(--s-3) 0; border-bottom: 1px solid var(--line);
+    opacity: 0; transform: translateY(20px); transition: opacity var(--d-base) linear, transform var(--d-slow) var(--ease-out);
+    transition-delay: calc(var(--i) * 45ms); }
+  [data-menu='open'] .menu a { opacity: 1; transform: none; transition-delay: calc(120ms + var(--i) * 55ms); }
+  .menu .mn { font-size: var(--step--1); color: var(--muted); letter-spacing: 0; font-variant-numeric: tabular-nums; }
+  .menu a[aria-current='page'] { color: var(--accent); }
+  .menu .menu-run { font-size: var(--step-1); border-bottom: 0; margin-top: var(--s-5); color: var(--muted); }
+  [data-menu='open'] { color: var(--ink) !important; }
+  [data-menu='open'] .bar::before { opacity: 0; }
+
+  @media (max-width: 860px) {
+    .links, .cta { display: none; }
+    .menu-toggle { display: inline-flex; align-items: center; }
+  }
+</style>

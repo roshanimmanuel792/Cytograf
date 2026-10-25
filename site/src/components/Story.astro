@@ -1,0 +1,89 @@
+---
+import { story } from '../content/site';
+import overview from '../data/overview.json';
+// The chain the story walks through; `at` = the story step at which a node lights up.
+const chain = [
+  { t: 'dataset_files', d: `${overview.files} files · SHA-256`, at: 0 },
+  { t: 'dataset_versions', d: 'immutable · checksum-unique', at: 1 },
+  { t: 'processing_runs', d: 'pipeline + code revision', at: 2 },
+  { t: 'artifacts', d: '.h5ad on disk, hash in SQL', at: 2 },
+  { t: 'feature_sets', d: 'defined, versioned', at: 2 },
+  { t: 'evaluation_runs', d: 'split · model · config hash', at: 2 },
+  { t: 'metrics', d: 'value · CI · n_subjects', at: 3 },
+];
+---
+<section class="story section" data-steps data-chapter="Premise" aria-labelledby="premise-title">
+  <div class="wrap grid">
+    <div class="sticky">
+      <p class="label"><span class="dot"></span>02 — Premise</p>
+      <h2 id="premise-title" class="h2" data-reveal="line">
+        <span class="ln"><span>A number</span></span>
+        <span class="ln"><span>without a past</span></span>
+        <span class="ln"><span>is a <em class="accent">rumour.</em></span></span>
+      </h2>
+      <ol class="chain" aria-label="Lineage chain from file to metric">
+        {chain.map((c) => (
+          <li class="node" data-at={c.at}>
+            <span class="pip" aria-hidden="true"></span>
+            <code>{c.t}</code>
+            <span class="d muted">{c.d}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
+    <div class="steps">
+      {story.map((s, i) => (
+        <article class="step" data-step>
+          <p class="k num"><span class="accent-ink">{String(i + 1).padStart(2, '0')}</span> · {s.k}</p>
+          <h3 class="h3">{s.title}</h3>
+          <p class="body muted">{s.body.split('`').map((part, j) => (j % 2 ? <code>{part}</code> : part))}</p>
+        </article>
+      ))}
+      <aside class="proof" data-reveal>
+        <p class="big num"><span>25</span><span class="slash">/</span><span>25</span></p>
+        <p>independently audited file checksums matched the registered archive, byte for byte.</p>
+        <p class={`tag ${overview.manifest.manifest_matches ? 'tag--good' : 'tag--warn'}`}>
+          {overview.manifest.manifest_matches ? '✓ manifest re-verified inside PostgreSQL' : '✗ manifest mismatch'}
+        </p>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<style>
+  .story { border-top: 1px solid var(--line); }
+  .sticky { grid-column: 1 / span 5; position: sticky; top: calc(var(--header-h) + var(--s-6)); align-self: start; }
+  .sticky .h2 { margin: var(--s-4) 0 var(--s-7); }
+  .chain { position: relative; display: grid; gap: var(--s-2); }
+  .chain::before { content: ''; position: absolute; left: 7px; top: 10px; bottom: 10px; width: 1px; background: var(--line); }
+  .node { position: relative; display: grid; grid-template-columns: 16px auto 1fr; align-items: baseline; gap: var(--s-3);
+    padding: var(--s-2) 0; opacity: 0.38; transition: opacity var(--d-base) var(--ease-out), transform var(--d-base) var(--ease-out); }
+  .node code { font-size: 0.88rem; color: var(--ink); }
+  .node .d { font-size: var(--step--1); }
+  .pip { width: 15px; height: 15px; border-radius: 50%; background: var(--paper); box-shadow: inset 0 0 0 1px var(--line);
+    transform: translateY(2px); transition: background var(--d-base) var(--ease-out), box-shadow var(--d-base); }
+  .node.lit { opacity: 1; }
+  .node.lit .pip { background: var(--ink); box-shadow: none; }
+  .node.now { transform: translateX(6px); }
+  .node.now .pip { background: var(--accent); box-shadow: 0 0 0 5px var(--accent-soft); }
+  .node.now code { color: var(--accent); }
+
+  .steps { grid-column: 7 / -1; }
+  .step { min-height: 72vh; display: flex; flex-direction: column; justify-content: center; gap: var(--s-4); max-width: 34rem;
+    opacity: 0.28; transition: opacity var(--d-slow) var(--ease-out); }
+  [data-active='0'] .step:nth-child(1), [data-active='1'] .step:nth-child(2),
+  [data-active='2'] .step:nth-child(3), [data-active='3'] .step:nth-child(4) { opacity: 1; }
+  .step .k { font-size: var(--step--1); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--muted); }
+  .step .body { font-size: var(--step-1); line-height: 1.5; }
+  .proof { padding: var(--s-7) 0 var(--s-4); border-top: 1px solid var(--ink); max-width: 34rem; display: grid; gap: var(--s-4); }
+  .big { font-size: var(--step-5); font-weight: 520; letter-spacing: -0.04em; line-height: 0.9; }
+  .slash { color: var(--accent); padding: 0 0.04em; font-weight: 300; }
+  .proof .tag { justify-self: start; }
+
+  @media (max-width: 900px) {
+    .sticky { grid-column: 1 / -1; position: relative; top: 0; }
+    .steps { grid-column: 1 / -1; margin-top: var(--s-6); }
+    .step { min-height: auto; padding-block: var(--s-6); opacity: 1; border-top: 1px solid var(--line); }
+  }
+  @media (prefers-reduced-motion: reduce) { .step { opacity: 1; } }
+</style>

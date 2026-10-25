@@ -1,0 +1,32 @@
+---
+import Base from '../layouts/Base.astro';
+import Hero from '../components/Hero.astro';
+import Story from '../components/Story.astro';
+import Cohort from '../components/Cohort.astro';
+import Stats from '../components/Stats.astro';
+import Work from '../components/Work.astro';
+---
+<Base>
+  <Hero />
+  <Story />
+  <Cohort />
+  <Stats />
+  <Work />
+  <div class="chapters" aria-hidden="true">
+    <span class="chapters__n num">01</span><span class="muted">/ 05</span>
+    <span class="chapters__name">Overview</span>
+    <span class="chapters__track"><span class="chapters__bar"></span></span>
+  </div>
+</Base>
+
+<style is:global>
+  .chapters { position: fixed; left: var(--gutter); bottom: var(--s-5); z-index: 40; display: flex; align-items: center; gap: 0.45rem;
+    font-size: 0.78rem; font-weight: 500; padding: 0.45rem 0.8rem; border-radius: var(--radius-pill);
+    background: color-mix(in srgb, var(--paper) 82%, transparent); backdrop-filter: blur(10px); box-shadow: var(--shadow-float);
+    opacity: 0; transform: translateY(10px); transition: opacity var(--d-base) var(--ease-out), transform var(--d-base) var(--ease-out); }
+  .chapters.is-on { opacity: 1; transform: none; }
+  .chapters__name { min-width: 5.5rem; }
+  .chapters__track { width: 3.5rem; height: 2px; background: var(--line); border-radius: 2px; overflow: hidden; }
+  .chapters__bar { display: block; height: 100%; background: var(--accent); transform-origin: left; transform: scaleX(0); }
+  @media (max-width: 900px) { .chapters { display: none; } }
+</style>

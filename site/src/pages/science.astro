@@ -1,0 +1,121 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import SlopeChart from '../components/SlopeChart.astro';
+import SpotMaps from '../components/SpotMaps.astro';
+import science from '../data/science.json';
+import cohort from '../data/cohort.json';
+import overview from '../data/overview.json';
+
+const taskA = science.find((e) => !e.labelled)!;
+const taskC = science.find((e) => e.labelled)!;
+const agg = (fam: string, m: string) => taskA.metrics.find((r) => r.feature_family === fam && r.metric_name === m && r.fold === null)!;
+const sampleOf = Object.fromEntries(cohort.samples.map((s) => [`P-${s.source_accession}`, s.sample_key]));
+const perPatient = taskA.metrics.filter((r) => r.metric_name === 'pearson_r' && r.fold !== null && r.feature_family === 'expression')
+  .map((r) => ({ label: sampleOf[r.subject_key!], a: r.value,
+                 b: taskA.metrics.find((q) => q.metric_name === 'pearson_r' && q.fold === r.fold && q.feature_family === 'expression_spatial')!.value }));
+const improved = perPatient.filter((p) => p.b > p.a).length;
+const deltas = perPatient.map((p) => p.b - p.a).sort((a, b) => a - b);
+const mid = deltas.length / 2;
+const medDelta = deltas.length % 2 ? deltas[Math.floor(mid)] : (deltas[mid - 1] + deltas[mid]) / 2;
+const genes = taskA.task_definition.match(/of (.+?) \(/)?.[1] ?? '';
+const auc = taskC.metrics.find((m) => m.metric_name === 'roc_auc')!.value;
+const p = taskC.metrics.find((m) => m.metric_name === 'permutation_p')!.value;
+const tiles = [
+  ['Pearson r', 'expression only', agg('expression', 'pearson_r')],
+  ['Pearson r', '+ spatial neighbours', agg('expression_spatial', 'pearson_r')],
+  ['R²', 'expression only', agg('expression', 'r2')],
+  ['R²', '+ spatial neighbours', agg('expression_spatial', 'r2')],
+] as const;
+---
+<Base title="Science" description="Leave-one-patient-out evaluations on 19,047 spots, reported with uncertainty and with their limits.">
+  <PageHead index="04" label="Spatial science" lines={['Does a spot’s', 'neighbourhood']} accent="help?"
+    lede="A spot-level question the data can actually answer, tested one held-out patient at a time — and a patient-level question it can’t, kept as a negative control."
+    img="CK17-25"
+    facts={[['Spots', overview.spots.toLocaleString('en-US')], ['Patients / folds', `${overview.subjects} / ${perPatient.length}`], ['Genes', '17,943'], ['Split', 'leave one patient out']]} />
+
+  <section class="section taskA" aria-labelledby="a-title">
+    <div class="wrap grid">
+      <div class="q">
+        <p class="label"><span class="dot"></span>Task A · spot level</p>
+        <h2 id="a-title" class="h2" data-reveal="line"><span class="ln"><span>Predict a T-cell program</span></span><span class="ln"><span>from everything else.</span></span></h2>
+        <p class="muted prose" data-reveal>Target: the mean log-expression of <code>{genes}</code> in each spot. Those genes are removed
+          from the features; gene selection, PCA and scaling are fitted on the seven training patients only. The spatial model adds the
+          mean of each spot’s six hexagonal neighbours — never across patients.</p>
+      </div>
+      <dl class="tiles">
+        {tiles.map(([m, fam, r], i) => (
+          <div class={`tile ${i % 2 ? 'b' : 'a'}`} data-reveal data-delay={i * 0.06}>
+            <dt class="label">{m} · {fam}</dt>
+            <dd class="v num">{r.value.toFixed(3)}</dd>
+            <dd class="ci muted num">95% CI {r.ci_low!.toFixed(3)} – {r.ci_high!.toFixed(3)} · {r.n_subjects} patients</dd>
+          </div>
+        ))}
+      </dl>
+      <div class="chart" data-reveal><SlopeChart rows={perPatient} /></div>
+      <div class="read">
+        <p class="h3" data-reveal>Neighbours nudged r up in <span class="accent-ink">{improved} of {perPatient.length}</span> patients,
+          by a median of {medDelta >= 0 ? '+' : ''}{medDelta.toFixed(3)}.</p>
+        <p class="muted" data-reveal>The confidence intervals overlap almost entirely, so this is not evidence of a real gain. The spatial
+          model was never required to win.</p>
+        <aside class="note" data-reveal>
+          <p class="label">Why is R² negative while r ≈ 0.5?</p>
+          <p>Within a held-out patient the model orders spots well, but every prediction sits at the wrong overall level for that patient,
+            so squared error is worse than predicting the patient’s own mean. That is consistent with between-patient shifts that seven
+            training patients cannot teach.</p>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <section class="section paper-2 maps" aria-labelledby="map-title">
+    <div class="wrap">
+      <div class="mhead">
+        <p class="label"><span class="dot"></span>On the tissue</p>
+        <h2 id="map-title" class="h2" data-reveal="line"><span class="ln"><span>Where the program lives,</span></span><span class="ln"><span>and where we think it does.</span></span></h2>
+        <p class="muted prose" data-reveal>Each dot is one Visium spot at its real position. Predictions come from the fold in which that patient was held out.</p>
+      </div>
+      <SpotMaps samples={cohort.samples} />
+    </div>
+  </section>
+
+  <section class="section night taskC" data-tone="dark" aria-labelledby="c-title">
+    <div class="wrap grid">
+      <div class="q">
+        <p class="label"><span class="dot"></span>Task C · negative control</p>
+        <h2 id="c-title" class="h2" data-reveal="line"><span class="ln"><span>Can eight patients</span></span><span class="ln"><span>predict response? <em class="accent">No.</em></span></span></h2>
+        <p class="muted prose" data-reveal>Pseudobulk expression per patient, leave-one-patient-out logistic regression, then the whole
+          pipeline re-run on 1,000 shuffled label sets. With 4 vs 4, even a perfect separation could only reach p ≈ 1/70.</p>
+      </div>
+      <dl class="cstats">
+        <div data-reveal><dt class="label">ROC AUC</dt><dd class="num"><span data-count={auc} data-decimals="2">{auc.toFixed(2)}</span></dd><dd class="muted">0.5 is a coin flip</dd></div>
+        <div data-reveal data-delay="0.08"><dt class="label">Permutation p</dt><dd class="num"><span data-count={p} data-decimals="2">{p.toFixed(2)}</span></dd><dd class="muted">1,000 label shuffles</dd></div>
+      </dl>
+      <p class="h3 verdict" data-reveal>Reported, stored and traceable — and explicitly <em class="accent">uninformative</em>.
+        That is what a registry is for.</p>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .q { grid-column: 1 / span 6; display: grid; gap: var(--s-4); align-content: start; }
+  .tiles { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--gutter); margin-top: var(--s-8); }
+  .tile { border-top: 2px solid var(--ink); padding-top: var(--s-4); display: grid; gap: var(--s-2); }
+  .tile.b { border-top-color: var(--accent); }
+  .tile .v { font-size: var(--step-4); font-weight: 520; letter-spacing: -0.04em; line-height: 1; }
+  .tile.b .v { color: var(--accent); }
+  .tile .ci { font-size: var(--step--1); }
+  .chart { grid-column: 1 / span 7; margin-top: var(--s-8); }
+  .read { grid-column: 9 / -1; margin-top: var(--s-8); display: grid; gap: var(--s-5); align-content: start; }
+  .note { border-left: 2px solid var(--accent); padding-left: var(--s-4); display: grid; gap: var(--s-2); font-size: 0.95rem; color: var(--ink-2); }
+  .mhead { display: grid; gap: var(--s-4); margin-bottom: var(--s-7); }
+  .cstats { grid-column: 8 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: var(--gutter); align-self: end; }
+  .cstats > div { border-top: 1px solid var(--line); padding-top: var(--s-4); display: grid; gap: var(--s-2); }
+  .cstats dd.num { font-size: var(--step-5); font-weight: 500; letter-spacing: -0.05em; line-height: 0.95; }
+  .verdict { grid-column: 1 / span 8; margin-top: var(--s-8); max-width: 30ch; }
+  @media (max-width: 1000px) {
+    .q, .chart, .read, .cstats, .verdict { grid-column: 1 / -1; }
+    .tiles { grid-template-columns: 1fr 1fr; }
+    .cstats { margin-top: var(--s-6); }
+  }
+</style>

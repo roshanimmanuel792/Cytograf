@@ -35,13 +35,14 @@ uv run alembic upgrade head  # migrate the dev database
 uv run pytest                # DB tests: build a throwaway omnievidence_test database from migrations + fixture
 uv run pytest tests/db/test_queries.py::test_q05_cohort_summary_matches_audit   # one test
 
-# real data, ML and dashboard
+# real data, ML and the website
 curl -fL -C - -o data/raw/GSE301720/GSE301720_RAW.tar https://ftp.ncbi.nlm.nih.gov/geo/series/GSE301nnn/GSE301720/suppl/GSE301720_RAW.tar
 curl -fL -o data/raw/GSE301720/GSE301720_series_matrix.txt.gz https://ftp.ncbi.nlm.nih.gov/geo/series/GSE301nnn/GSE301720/matrix/GSE301720_series_matrix.txt.gz
 uv run python -m omnievidence.ingest data/raw/GSE301720 GSE301720 v1-full   # extract, checksum, register (idempotent)
 uv run python -m omnievidence.spatialrx                                      # LOPO evaluations + lineage
 uv run python benchmarks/run.py S M                                          # SYNTHETIC index benchmarks (~10 min)
-uv run streamlit run src/omnievidence/dashboard.py                           # http://localhost:8501
+uv run python -m omnievidence.export_site                                   # registry -> site/src/data/*.json + tissue WebP
+cd site && npm install && npm run dev                                       # http://localhost:4321 (npm run build -> site/dist)
 ```
 The cluster is independent of any PostgreSQL Windows service. Connection settings are in `.env.example` (`DATABASE_URL`, `TEST_ADMIN_URL`); export them to target a different server.
 
@@ -63,7 +64,8 @@ The cluster is independent of any PostgreSQL Windows service. Connection setting
 │   └── decisions/
 ├── db/migrations/
 ├── db/queries/
-├── src/{api,services,ingestion,spatialrx,dashboard}/
+├── src/omnievidence/            # db helpers, ingest, spatialrx, export_site
+├── site/                        # Astro + GSAP website (content in site/src/data, generated)
 ├── tests/{unit,integration,db,scientific}/
 ├── benchmarks/{scenarios,results,reports}/
 ├── data/{raw,processed,fixtures}/

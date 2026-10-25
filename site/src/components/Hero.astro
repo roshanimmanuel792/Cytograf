@@ -1,0 +1,60 @@
+---
+import overview from '../data/overview.json';
+import cohort from '../data/cohort.json';
+const lead = cohort.samples.find((x) => x.sample_key === 'CK17-25')!;
+---
+<section class="hero wrap" data-hero data-chapter="Overview">
+  <div class="copy">
+    <p class="label" data-h="label"><span class="dot"></span>OmniEvidence × SpatialRx · research-data registry</p>
+    <h1 class="display" data-h="title">
+      <span class="ln"><span>Every number,</span></span>
+      <span class="ln"><span>traceable to the</span></span>
+      <span class="ln"><span><em class="accent">tissue</em> it came from.</span></span>
+    </h1>
+    <p class="lede" data-h="lede">A PostgreSQL registry that versions raw data, enforces lineage with keys and measures its own
+      performance — shown on spatial transcriptomics from eight head-and-neck cancer patients.</p>
+    <div class="ctas">
+      <a href="/lineage" class="btn" data-h="cta" data-magnetic>Explore the lineage <span class="arrow" aria-hidden="true">→</span></a>
+      <a href="/benchmarks" class="btn btn--ghost" data-h="cta">See the benchmarks</a>
+    </div>
+  </div>
+  <figure class="visual" data-h="visual" transition:name="visual">
+    <img class="tissue" src="/tissue/CK17-25.webp" width="1400" height="1346" fetchpriority="high"
+         alt="H&E-stained tissue section CK17-25 from GSE301720, a circular core of pink-stained tissue." />
+    <figcaption class="cap muted">{lead.sample_key} · {lead.tissue_site.toLowerCase()} · {lead.spots.toLocaleString('en-US')} spots · H&E, 10x Visium FFPE</figcaption>
+  </figure>
+  <div class="meta" data-h="meta">
+    <dl class="facts">
+      <div><dt class="label">Patients</dt><dd class="num">{overview.subjects}</dd></div>
+      <div><dt class="label">Spots</dt><dd class="num">{overview.spots.toLocaleString('en-US')}</dd></div>
+      <div><dt class="label">Files checksummed</dt><dd class="num">{overview.files}</dd></div>
+      <div><dt class="label">Tests</dt><dd class="num">{overview.tests}</dd></div>
+    </dl>
+    <p class="count num" aria-hidden="true">01 <span class="muted">/ 05</span></p>
+  </div>
+</section>
+
+<style>
+  .hero { min-height: 100svh; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gutter);
+    grid-template-rows: 1fr auto; padding-top: calc(var(--header-h) + var(--s-7)); padding-bottom: var(--s-5); align-items: center; }
+  .copy { grid-column: 1 / span 7; position: relative; z-index: 1; }
+  .copy .display { margin: var(--s-5) 0 var(--s-6); }
+  .ctas { display: flex; flex-wrap: wrap; gap: var(--s-3); margin-top: var(--s-6); }
+  .visual { grid-column: 8 / -1; align-self: center; position: relative; }
+  .visual img { width: 100%; height: auto; aspect-ratio: 1400 / 1346; transform: scale(1.04); }
+  .cap { font-size: var(--step--1); margin-top: var(--s-3); text-align: right; }
+  .meta { grid-column: 1 / -1; display: flex; align-items: end; justify-content: space-between; gap: var(--s-6);
+    border-top: 1px solid var(--line); padding-top: var(--s-4); margin-top: var(--s-7); }
+  .facts { display: flex; flex-wrap: wrap; gap: var(--s-4) var(--s-8); }
+  .facts dd { font-size: var(--step-1); font-weight: 520; letter-spacing: -0.01em; margin-top: 0.15rem; }
+  .count { font-size: var(--step-1); font-weight: 520; }
+  @media (max-width: 900px) {
+    .hero { min-height: auto; }
+    .copy { grid-column: 1 / -1; }
+    /* phone: the mission first, the tissue second */
+    .visual { grid-column: 1 / -1; grid-row: 2; margin-top: var(--s-7); max-width: 420px; justify-self: center; width: 100%; }
+    .cap { text-align: center; }
+    .meta { grid-row: 3; }
+    .count { display: none; }
+  }
+</style>

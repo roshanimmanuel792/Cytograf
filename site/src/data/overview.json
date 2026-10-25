@@ -1,0 +1,22 @@
+{
+ "datasets": 1,
+ "versions": 1,
+ "files": 74,
+ "bytes": 855006292,
+ "subjects": 8,
+ "spots": 19047,
+ "experiments": 2,
+ "evaluation_runs": 3,
+ "metrics": 38,
+ "audit_events": 15,
+ "benchmark_measurements": 660,
+ "tables": 27,
+ "tests": 60,
+ "manifest": {
+  "dataset_version_id": 1,
+  "manifest_matches": true,
+  "n_files": 74,
+  "total_bytes": 855006292.0
+ },
+ "exported_at": "2026-10-25T20:18"
+}

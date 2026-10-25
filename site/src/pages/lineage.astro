@@ -1,0 +1,134 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import lineage from '../data/lineage.json';
+import overview from '../data/overview.json';
+
+type M = (typeof lineage.metrics)[number];
+const hops = (m: M) => [
+  ['Metric', `${m.metric_name} = ${m.value.toFixed(4)}`, `n_subjects ${m.n_subjects}`],
+  ['Evaluation run', `#${m.evaluation_run_id}`, `code ${m.eval_revision}`],
+  ['Model', m.model_family.replace('_', ' '), `config ${m.model_cfg}…`],
+  ['Split', m.strategy.replaceAll('_', ' '), `${m.n_folds} folds, grouped by patient`],
+  ['Feature set', `${m.feature_family.replace('_', ' + ')} v${m.fs_version}`, 'defined in JSONB, versioned'],
+  ['Artifact', m.artifact_uri, `sha256 ${m.artifact_sha}…`],
+  ['Processing run', `#${m.processing_run_id} · ${m.pipeline_name} ${m.pipeline_version}`, `code ${m.pipeline_revision}`],
+  ['Dataset version', `${m.accession} · ${m.version_label}`, `manifest ${m.content_checksum}…`],
+];
+const first = lineage.metrics[0];
+const label = (m: M) => `${m.metric_name} · ${m.feature_family === 'expression_spatial' ? 'expr + spatial' : 'expression'}${m.model_family === 'logistic_regression' ? ' · responder' : ''}`;
+---
+<Base title="Lineage" description="Pick any metric and walk it back, hop by hop, to the checksummed files it came from.">
+  <PageHead index="02" label="Provenance" lines={['Pick a number.', 'Walk it back to']} accent="the tissue."
+    lede="Nine joins over NOT NULL foreign keys (query Q3). If any hop were missing, the metric could not have been stored in the first place."
+    img="CK17-208"
+    facts={[['Metrics recorded', String(overview.metrics)], ['Aggregate metrics', String(lineage.metrics.length)],
+            ['Manifest', overview.manifest.manifest_matches ? 'verified ✓' : 'mismatch ✗'], ['Files', String(overview.manifest.n_files)]]} />
+
+  <section class="section explorer" aria-labelledby="ex-title">
+    <div class="wrap grid">
+      <div class="pick">
+        <p class="label"><span class="dot"></span>Choose a metric</p>
+        <h2 id="ex-title" class="sr-only">Lineage explorer</h2>
+        <div class="choices" role="radiogroup" aria-label="Metric">
+          {lineage.metrics.map((m, i) => (
+            <button role="radio" aria-checked={i === 0 ? 'true' : 'false'} data-i={i} class="choice" data-cursor="Trace">
+              <span class="v num">{m.value.toFixed(3)}</span><span class="l">{label(m)}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+      <ol class="chain" aria-live="polite">
+        {hops(first).map(([k, t, s], i) => (
+          <li class="hop" style={`--i:${i}`}>
+            <span class="pip" aria-hidden="true"></span>
+            <p class="k label">{k}</p>
+            <p class="t" data-f="t">{t}</p>
+            <p class="s muted" data-f="s"><code>{s}</code></p>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <section class="section night impact" data-tone="dark" aria-labelledby="imp-title">
+    <div class="wrap grid">
+      <div class="intro-col">
+        <p class="label"><span class="dot"></span>Impact analysis · Q4</p>
+        <h2 id="imp-title" class="h2" data-reveal="line"><span class="ln"><span>And forwards:</span></span><span class="ln"><span>what would a bad version <em class="accent">break?</em></span></span></h2>
+        <p class="muted prose" data-reveal>Walking down the foreign keys is what the benchmarked indexes speed up: B1 measured this exact query at a million metrics.</p>
+      </div>
+      <div class="imp scroll-x" data-reveal>
+        <table class="etable">
+          <thead><tr><th>Experiment</th><th class="r">Artifacts</th><th class="r">Feature sets</th><th class="r">Runs</th><th class="r">Metrics</th></tr></thead>
+          <tbody>{lineage.impact.map((r) => (
+            <tr><td><code>{r.experiment}</code></td><td class="r num">{r.artifacts}</td><td class="r num">{r.feature_sets}</td>
+              <td class="r num">{r.evaluation_runs}</td><td class="r num">{r.metrics}</td></tr>
+          ))}</tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+  <script id="lineage-data" type="application/json" set:html={JSON.stringify(lineage.metrics.map(hops))}></script>
+</Base>
+
+<script>
+  import { gsap } from 'gsap';
+  document.addEventListener('astro:page-load', () => {
+    const data = document.getElementById('lineage-data');
+    if (!data) return;
+    const chains: string[][][] = JSON.parse(data.textContent!);
+    const hopsEl = [...document.querySelectorAll<HTMLElement>('.chain .hop')];
+    const buttons = [...document.querySelectorAll<HTMLButtonElement>('.choice')];
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const show = (i: number) => {
+      buttons.forEach((b) => b.setAttribute('aria-checked', String(Number(b.dataset.i) === i)));
+      const apply = () => hopsEl.forEach((h, j) => {
+        h.querySelector('[data-f=t]')!.textContent = chains[i][j][1];
+        h.querySelector('[data-f=s] code')!.textContent = chains[i][j][2];
+      });
+      if (still) return apply();
+      gsap.timeline()
+        .to(hopsEl, { opacity: 0, x: -10, duration: 0.18, stagger: 0.02, ease: 'power2.in' })
+        .add(apply)
+        .to(hopsEl, { opacity: 1, x: 0, duration: 0.55, stagger: 0.05, ease: 'expo.out' });
+    };
+    buttons.forEach((b) => b.addEventListener('click', () => show(Number(b.dataset.i))));
+    // arrow keys move within the radiogroup, as expected for role="radio"
+    document.querySelector('.choices')?.addEventListener('keydown', (e) => {
+      const k = (e as KeyboardEvent).key;
+      if (!['ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft'].includes(k)) return;
+      e.preventDefault();
+      const cur = buttons.findIndex((b) => b.getAttribute('aria-checked') === 'true');
+      const next = (cur + (k === 'ArrowDown' || k === 'ArrowRight' ? 1 : -1) + buttons.length) % buttons.length;
+      buttons[next].focus(); show(next);
+    });
+  });
+</script>
+
+<style>
+  .pick { grid-column: 1 / span 4; position: sticky; top: calc(var(--header-h) + var(--s-6)); align-self: start; display: grid; gap: var(--s-4); }
+  .choices { display: grid; border-top: 1px solid var(--line); }
+  .choice { display: grid; grid-template-columns: 4.2rem 1fr; gap: var(--s-3); align-items: baseline; text-align: left;
+    padding: var(--s-3) var(--s-2); border-bottom: 1px solid var(--line); transition: background var(--d-fast), padding var(--d-base) var(--ease-out); }
+  .choice:hover { background: var(--paper-2); padding-left: var(--s-3); }
+  .choice[aria-checked='true'] { background: var(--ink); color: var(--paper); padding-left: var(--s-3); }
+  .choice .v { font-weight: 600; }
+  .choice .l { font-size: 0.9rem; }
+  .chain { grid-column: 6 / -1; position: relative; display: grid; gap: var(--s-3); }
+  .chain::before { content: ''; position: absolute; left: calc(1.1rem + 7px); top: 1.2rem; bottom: 1.2rem; width: 1px; background: var(--ink); opacity: 0.25; }
+  .hop { position: relative; padding: var(--s-4) var(--s-5) var(--s-4) 3.2rem; border-radius: var(--radius-m);
+    background: var(--paper); box-shadow: inset 0 0 0 1px var(--line); margin-left: 0; display: grid; gap: 0.2rem; }
+  .pip { position: absolute; left: 1.1rem; top: 1.35rem; width: 15px; height: 15px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 4px var(--paper); }
+  .hop:first-child .pip { background: var(--accent); }
+  .hop:last-child .pip { background: var(--accent); }
+  .hop .t { font-size: var(--step-1); font-weight: 520; overflow-wrap: anywhere; }
+  .hop .s code { font-size: 0.8rem; }
+  .intro-col { grid-column: 1 / span 5; display: grid; gap: var(--s-4); align-content: start; }
+  .imp { grid-column: 7 / -1; align-self: end; }
+  @media (max-width: 1000px) {
+    .pick { grid-column: 1 / -1; position: relative; top: 0; margin-bottom: var(--s-6); }
+    .chain, .intro-col, .imp { grid-column: 1 / -1; }
+    .imp { margin-top: var(--s-6); }
+  }
+</style>

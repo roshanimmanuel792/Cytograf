@@ -15,3 +15,7 @@ __pycache__/
 *.pyc
 .pytest_cache/
 .playwright-mcp/
+
+# website build output and regenerable exports (omnievidence.export_site)
+site/public/tissue/
+site/public/spots/

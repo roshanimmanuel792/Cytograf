@@ -1,0 +1,141 @@
+{
+ "samples": [
+  {
+   "sample_key": "CK17-5",
+   "source_accession": "GSM9087747",
+   "tissue_site": "Oropharynx",
+   "response": "Responder",
+   "spots": 2261
+  },
+  {
+   "sample_key": "CK17-7",
+   "source_accession": "GSM9087748",
+   "tissue_site": "Oropharynx",
+   "response": "Non-Responder",
+   "spots": 2948
+  },
+  {
+   "sample_key": "CK17-12-E6",
+   "source_accession": "GSM9087749",
+   "tissue_site": "Oropharynx",
+   "response": "Non-Responder",
+   "spots": 2606
+  },
+  {
+   "sample_key": "CK17-19",
+   "source_accession": "GSM9087750",
+   "tissue_site": "Oropharynx",
+   "response": "Non-Responder",
+   "spots": 2511
+  },
+  {
+   "sample_key": "CK17-25",
+   "source_accession": "GSM9087751",
+   "tissue_site": "Nasal Cavity",
+   "response": "Responder",
+   "spots": 2945
+  },
+  {
+   "sample_key": "CK17-129-4",
+   "source_accession": "GSM9087752",
+   "tissue_site": "Oropharynx",
+   "response": "Responder",
+   "spots": 1642
+  },
+  {
+   "sample_key": "CK17-159-2",
+   "source_accession": "GSM9087753",
+   "tissue_site": "Oropharynx",
+   "response": "Responder",
+   "spots": 1526
+  },
+  {
+   "sample_key": "CK17-208",
+   "source_accession": "GSM9087754",
+   "tissue_site": "Oral Cavity",
+   "response": "Non-Responder",
+   "spots": 2608
+  }
+ ],
+ "compare": [
+  {
+   "label_value": "Non-Responder",
+   "n_subjects": 4,
+   "median_spots_per_subject": 2607.0,
+   "min_spots": 2511,
+   "max_spots": 2948
+  },
+  {
+   "label_value": "Responder",
+   "n_subjects": 4,
+   "median_spots_per_subject": 1951.5,
+   "min_spots": 1526,
+   "max_spots": 2945
+  }
+ ],
+ "summary": [
+  {
+   "label": "Non-Responder",
+   "tissue_site": "Oral Cavity",
+   "n_subjects": 1,
+   "n_samples": 1,
+   "n_sections": 1.0,
+   "n_spots": 2608.0,
+   "n_slide_unknown": 1.0
+  },
+  {
+   "label": "Non-Responder",
+   "tissue_site": "Oropharynx",
+   "n_subjects": 3,
+   "n_samples": 3,
+   "n_sections": 3.0,
+   "n_spots": 8065.0,
+   "n_slide_unknown": 3.0
+  },
+  {
+   "label": "Non-Responder",
+   "tissue_site": "(all)",
+   "n_subjects": 4,
+   "n_samples": 4,
+   "n_sections": 4.0,
+   "n_spots": 10673.0,
+   "n_slide_unknown": 4.0
+  },
+  {
+   "label": "Responder",
+   "tissue_site": "Nasal Cavity",
+   "n_subjects": 1,
+   "n_samples": 1,
+   "n_sections": 1.0,
+   "n_spots": 2945.0,
+   "n_slide_unknown": 1.0
+  },
+  {
+   "label": "Responder",
+   "tissue_site": "Oropharynx",
+   "n_subjects": 3,
+   "n_samples": 3,
+   "n_sections": 3.0,
+   "n_spots": 5429.0,
+   "n_slide_unknown": 3.0
+  },
+  {
+   "label": "Responder",
+   "tissue_site": "(all)",
+   "n_subjects": 4,
+   "n_samples": 4,
+   "n_sections": 4.0,
+   "n_spots": 8374.0,
+   "n_slide_unknown": 4.0
+  },
+  {
+   "label": "(all)",
+   "tissue_site": "(all)",
+   "n_subjects": 8,
+   "n_samples": 8,
+   "n_sections": 8.0,
+   "n_spots": 19047.0,
+   "n_slide_unknown": 8.0
+  }
+ ]
+}

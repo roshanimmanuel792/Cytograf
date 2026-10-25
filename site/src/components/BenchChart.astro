@@ -1,0 +1,53 @@
+---
+// Server-rendered SVG: median per variant as a bar, IQR as a whisker, one shared linear axis from zero.
+// Baseline in muted ink, adopted ("faster", IQRs disjoint) variants in accent, others in light ink. Labels are text, not colour.
+interface Row { variant: string; median_ms: number; q1_ms: number; q3_ms: number; decision: string | null; index_bytes: number; reps: number }
+interface Props { rows: Row[]; caption: string }
+const { rows, caption } = Astro.props;
+const W = 640, rowH = 46, left = 168, right = 64, top = 8;
+const max = Math.max(...rows.map((r) => r.q3_ms)) * 1.08;
+const x = (v: number) => left + (v / max) * (W - left - right);
+const H = top + rows.length * rowH + 28;
+const ticks = (() => { const step = 10 ** Math.floor(Math.log10(max)); const s = max / step > 5 ? step * 2 : max / step > 2.5 ? step : step / 2;
+  return Array.from({ length: Math.floor(max / s) + 1 }, (_, i) => i * s); })();
+const kind = (r: Row) => r.variant === 'baseline' ? 'base' : (r.decision ?? '').startsWith('faster') ? 'win' : 'other';
+const fmt = (v: number) => (Number.isInteger(v) || v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1) : v.toFixed(2));
+---
+<figure class="bench">
+  <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={caption}>
+    {ticks.map((t) => (
+      <g class="tick"><line x1={x(t)} x2={x(t)} y1={top} y2={H - 24} /><text x={x(t)} y={H - 8} text-anchor="middle">{fmt(t)}</text></g>
+    ))}
+    {rows.map((r, i) => {
+      const y = top + i * rowH + 10;
+      return (
+        <g class={`row ${kind(r)}`} style={`--i:${i}`}>
+          <title>{`${r.variant}: median ${fmt(r.median_ms)} ms, IQR ${fmt(r.q1_ms)}–${fmt(r.q3_ms)} ms, ${r.reps} repetitions`}</title>
+          <text class="name" x={left - 14} y={y + 16} text-anchor="end">{r.variant}</text>
+          <rect class="bar" x={left} y={y} width={Math.max(2, x(r.median_ms) - left)} height="22" rx="4" />
+          <line class="iqr" x1={x(r.q1_ms)} x2={x(r.q3_ms)} y1={y + 11} y2={y + 11} />
+          <line class="iqr" x1={x(r.q1_ms)} x2={x(r.q1_ms)} y1={y + 5} y2={y + 17} />
+          <line class="iqr" x1={x(r.q3_ms)} x2={x(r.q3_ms)} y1={y + 5} y2={y + 17} />
+          <text class="val" x={x(r.q3_ms) + 8} y={y + 16}>{fmt(r.median_ms)} ms</text>
+        </g>
+      );
+    })}
+  </svg>
+  <figcaption class="muted">{caption}</figcaption>
+</figure>
+
+<style>
+  .bench svg { width: 100%; height: auto; overflow: visible; font-family: var(--font-sans); }
+  .tick line { stroke: var(--line); stroke-width: 1; }
+  .tick text, .val { font-size: 12px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+  .name { font-size: 13px; fill: var(--ink); font-family: var(--font-mono); }
+  .bar { fill: color-mix(in srgb, var(--ink) 24%, transparent); transform-box: fill-box; transform-origin: left center;
+    transition: transform 1s var(--ease-out); transition-delay: calc(var(--i) * 90ms + 150ms); }
+  .base .bar { fill: color-mix(in srgb, var(--ink) 55%, transparent); }
+  .win .bar { fill: var(--accent); }
+  .win .val { fill: var(--accent); font-weight: 600; }
+  .iqr { stroke: var(--ink); stroke-width: 1.5; }
+  :global(.js) :global([data-reveal]:not(.is-in)) .bar { transform: scaleX(0); }
+  figcaption { font-size: var(--step--1); margin-top: var(--s-2); }
+  @media (prefers-reduced-motion: reduce) { .bar { transition: none; } }
+</style>
