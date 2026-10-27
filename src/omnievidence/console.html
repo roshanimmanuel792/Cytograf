@@ -3,90 +3,159 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>OmniEvidence Console</title>
+<title>Console · OmniEvidence</title>
+<meta name="description" content="Live SQL console and audit feed for the OmniEvidence registry.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <style>
-  :root { --bg: #f6f5f1; --panel: #fff; --ink: #1b1b1a; --muted: #6b6a66; --line: #dddbd4; --accent: #2f6b4f;
-          --accent-soft: #d8eadf; --bad: #a3342b; --bad-soft: #f6dcd9; --mono: ui-monospace, "Cascadia Code", Consolas, monospace; }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg: #151514; --panel: #1e1e1c; --ink: #ecebe6; --muted: #9a998f; --line: #34332f; --accent: #7cc39c;
-            --accent-soft: #23382c; --bad: #ee8a80; --bad-soft: #3c2422; }
+  /* Tokens mirror site/src/styles/tokens.css, so the console reads as part of the same site. */
+  :root {
+    --paper: #f5f4f0; --paper-2: #edece7; --paper-3: #e3e1da; --ink: #111111; --ink-2: #3d3c39; --muted: #6f6e69;
+    --line: #d9d7cf; --accent: #a3213f; --accent-soft: #f3dde2;
+    --night: #111111; --night-2: #1c1c1b; --night-ink: #f1efe9; --night-muted: #a19f97; --night-line: #2f2e2b; --accent-night: #f07895;
+    --font-sans: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-mono: ui-monospace, 'SFMono-Regular', 'Cascadia Code', Consolas, monospace;
+    --gutter: clamp(1rem, 0.6rem + 2.2vw, 2.75rem);
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 system-ui, "Segoe UI", sans-serif; }
-  header { display: flex; align-items: baseline; gap: 16px; padding: 16px 20px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
-  header h1 { font-size: 18px; margin: 0; }
-  header .muted { font-size: 13px; }
+  html { background: var(--paper); }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 var(--font-sans); -webkit-font-smoothing: antialiased; }
+  a { color: inherit; }
   .muted { color: var(--muted); }
-  main { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr); gap: 16px; padding: 16px 20px; }
-  @media (max-width: 900px) { main { grid-template-columns: 1fr; padding: 12px 16px; } }
-  section { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px; min-width: 0; }
-  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 10px; font-weight: 600; }
-  textarea { width: 100%; min-height: 150px; font: 13px/1.5 var(--mono); background: var(--bg); color: var(--ink);
-             border: 1px solid var(--line); border-radius: 6px; padding: 10px; resize: vertical; }
-  .bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
-  button, select { font: inherit; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }
-  button.primary { background: var(--accent); color: var(--bg); border-color: var(--accent); font-weight: 600; }
-  button:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .status { font-size: 13px; padding: 8px 10px; border-radius: 6px; margin: 8px 0; background: var(--accent-soft); }
-  .status.err { background: var(--bad-soft); color: var(--bad); white-space: pre-wrap; font-family: var(--mono); }
-  .scroll { overflow: auto; max-height: 420px; border: 1px solid var(--line); border-radius: 6px; }
-  table { border-collapse: collapse; width: 100%; font: 12.5px/1.4 var(--mono); }
-  th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; max-width: 360px; overflow: hidden; text-overflow: ellipsis; }
-  th { position: sticky; top: 0; background: var(--panel); font-weight: 600; }
+  .label { font-size: 12px; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); margin: 0; display: flex; align-items: center; gap: 10px; }
+  .label .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+  .label .dot.off { background: var(--accent); opacity: .35; }
+
+  /* site header: same logo, same links, the current page marked */
+  .bar { display: flex; align-items: center; gap: 28px; height: 72px; padding: 0 var(--gutter); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--paper) 92%, transparent); backdrop-filter: blur(12px); }
+  .logo { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; text-decoration: none; letter-spacing: -.01em; }
+  .links { display: flex; gap: 22px; margin-left: auto; flex-wrap: wrap; }
+  .links a { text-decoration: none; font-size: 14px; color: var(--ink-2); padding: 4px 0; border-bottom: 1px solid transparent; }
+  .links a:hover { border-bottom-color: var(--accent); }
+  .links a[aria-current='page'] { color: var(--accent); border-bottom-color: var(--accent); }
+
+  .wrap { padding: 40px var(--gutter) 56px; max-width: 1440px; margin: 0 auto; }
+  .head { display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: end; padding-bottom: 28px; border-bottom: 1px solid var(--ink); }
+  h1 { font-size: clamp(2.6rem, 1.9rem + 3.6vw, 5.4rem); font-weight: 700; letter-spacing: -.035em; line-height: .98; margin: 14px 0 0; }
+  .lede { max-width: 60ch; color: var(--ink-2); margin: 18px 0 0; font-size: 17px; }
+  .live-pill { display: inline-flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; font-size: 13px; background: var(--paper-2); white-space: nowrap; }
+  .live-pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 0 var(--accent); animation: pulse 2s infinite; }
+  .live-pill .dot.off { background: var(--muted); animation: none; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent); } 100% { box-shadow: 0 0 0 10px transparent; } }
+
+  main { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr); gap: 40px; margin-top: 36px; }
+  @media (max-width: 960px) { main { grid-template-columns: 1fr; gap: 32px; } .head { grid-template-columns: 1fr; } }
+  .col { display: grid; gap: 36px; align-content: start; min-width: 0; }
+  section { min-width: 0; }
+  section > .label { margin-bottom: 14px; }
+
+  /* the SQL editor is the site's "night" surface */
+  .editor { background: var(--night); color: var(--night-ink); border-radius: 14px; padding: 18px; box-shadow: 0 12px 32px -18px rgba(17, 17, 17, .45); }
+  textarea { width: 100%; min-height: 170px; font: 13.5px/1.55 var(--font-mono); background: transparent; color: var(--night-ink); border: 0; padding: 4px 2px; resize: vertical; outline: none; }
+  textarea::placeholder { color: var(--night-muted); }
+  .editor:focus-within { outline: 2px solid var(--accent-night); outline-offset: 3px; }
+  .bar2 { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--night-line); }
+  .bar2 label { font-size: 13px; color: var(--night-muted); }
+  select, button { font: inherit; font-size: 14px; border-radius: 999px; padding: 8px 16px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); cursor: pointer; transition: transform .2s var(--ease-out), background .2s; }
+  .editor select { background: var(--night-2); color: var(--night-ink); border-color: var(--night-line); }
+  button:hover, select:hover { transform: translateY(-1px); }
+  button.primary { background: var(--accent); color: var(--paper); border-color: var(--accent); font-weight: 600; margin-left: auto; }
+  .editor button.primary { background: var(--accent-night); color: var(--night); border-color: var(--accent-night); }
+  button:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+  .status { font-size: 14px; padding: 12px 14px; border-radius: 10px; margin: 16px 0 12px; background: var(--paper-2); color: var(--ink-2); }
+  .status.err { background: var(--accent-soft); color: var(--accent); white-space: pre-wrap; font-family: var(--font-mono); font-size: 13px; }
+  .scroll { overflow: auto; max-height: 440px; border-top: 1px solid var(--ink); }
+  table { border-collapse: collapse; width: 100%; font: 13px/1.45 var(--font-mono); }
+  th, td { text-align: left; padding: 9px 12px 9px 0; border-bottom: 1px solid var(--line); white-space: nowrap; max-width: 360px; overflow: hidden; text-overflow: ellipsis; }
+  th { position: sticky; top: 0; background: var(--paper); font-weight: 600; font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
   td.null { color: var(--muted); font-style: italic; }
-  .counts { display: grid; gap: 4px; }
-  .crow { display: grid; grid-template-columns: 170px 1fr 70px; gap: 8px; align-items: center; font-size: 12.5px; padding: 2px 4px; border-radius: 4px; transition: background .6s; }
-  .crow .name { font-family: var(--mono); overflow: hidden; text-overflow: ellipsis; }
-  .crow .track { height: 8px; background: var(--bg); border-radius: 4px; overflow: hidden; }
-  .crow .fill { height: 100%; background: var(--accent); border-radius: 4px; transition: width .5s; }
-  .crow .n { text-align: right; font-family: var(--mono); }
+  tbody tr:hover td { background: var(--paper-2); }
+
+  /* live rows-per-table: hairline rows, accent bars, changed rows flash */
+  .counts { display: grid; gap: 2px; }
+  .crow { display: grid; grid-template-columns: minmax(0, 1fr) 96px 64px; gap: 12px; align-items: center; font-size: 13px; padding: 7px 8px; margin: 0 -8px; border-radius: 8px; border-bottom: 1px solid var(--line); transition: background .8s var(--ease-out); }
+  .crow .name { font-family: var(--font-mono); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .crow .track { height: 6px; background: var(--paper-3); border-radius: 3px; overflow: hidden; }
+  .crow .fill { display: block; height: 100%; background: var(--accent); border-radius: 3px; transition: width .6s var(--ease-out); }
+  .crow .n { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
   .crow.changed { background: var(--accent-soft); }
-  .audit li { font: 12px/1.5 var(--mono); padding: 4px 0; border-bottom: 1px solid var(--line); list-style: none; }
-  .audit ul { margin: 0; padding: 0; }
-  .live { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-right: 6px; }
-  .live.off { background: var(--bad); }
-  @media (prefers-reduced-motion: reduce) { .crow, .crow .fill { transition: none; } }
+
+  .audit ul { margin: 0; padding: 0; border-top: 1px solid var(--ink); }
+  .audit li { font: 12.5px/1.5 var(--font-mono); padding: 9px 0; border-bottom: 1px solid var(--line); list-style: none; display: grid; gap: 2px; }
+  .audit .action { color: var(--accent); }
+  .audit .who { color: var(--muted); }
+  .empty { color: var(--muted); font-size: 14px; padding: 12px 0; }
+
+  footer { max-width: 1440px; margin: 0 auto; padding: 0 var(--gutter) 48px; color: var(--muted); font-size: 13px; }
+
+  @media (prefers-reduced-motion: reduce) { .crow, .crow .fill, .live-pill .dot, button, select { transition: none; animation: none; } }
 </style>
 </head>
 <body>
-<header>
-  <h1>OmniEvidence Console</h1>
-  <span class="muted"><span id="live" class="live"></span><span id="liveText">connecting…</span></span>
-  <span class="muted">Queries run as a least-privilege role, never the superuser. 5 s timeout, 500 rows max.</span>
+<header class="bar">
+  <a class="logo" href="/" aria-label="OmniEvidence home">
+    <svg width="16" height="16" viewBox="0 0 22 22" aria-hidden="true"><path d="M11 1 21 11 11 21 1 11Z" fill="currentColor"/></svg>
+    <span>OmniEvidence</span>
+  </a>
+  <nav class="links" aria-label="Primary">
+    <a href="/registry">Registry</a>
+    <a href="/lineage">Lineage</a>
+    <a href="/benchmarks">Benchmarks</a>
+    <a href="/science">Science</a>
+    <a href="/console" aria-current="page">Console</a>
+  </nav>
 </header>
-<main>
-  <div style="display:grid; gap:16px; min-width:0">
-    <section aria-labelledby="q-h">
-      <h2 id="q-h">Query</h2>
-      <label class="muted" for="sql">SQL (Ctrl+Enter to run)</label>
-      <textarea id="sql" spellcheck="false">SELECT accession, version_label, left(content_checksum, 12) AS checksum, created_at
+
+<div class="wrap">
+  <div class="head">
+    <div>
+      <p class="label"><span class="dot"></span>Live · the registry itself</p>
+      <h1>Console</h1>
+      <p class="lede">Ask the database anything. Queries run as a least-privilege role, never the superuser, and the rows, counts and audit trail update as you work. A write that breaks a rule is refused with its error code.</p>
+    </div>
+    <div class="live-pill" role="status"><span id="live" class="dot"></span><span id="liveText">connecting…</span></div>
+  </div>
+
+  <main>
+    <div class="col">
+      <section aria-labelledby="q-h">
+        <p class="label" id="q-h">Query</p>
+        <div class="editor">
+          <label for="sql" class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden">SQL</label>
+          <textarea id="sql" spellcheck="false">SELECT accession, version_label, left(content_checksum, 12) AS checksum, created_at
 FROM dataset_versions JOIN datasets USING (dataset_id)
 ORDER BY dataset_version_id;</textarea>
-      <div class="bar">
-        <label for="role" class="muted">Run as</label>
-        <select id="role">
-          <option value="reader">reader (read-only)</option>
-          <option value="app">app (insert + lifecycle update, commits)</option>
-        </select>
-        <button class="primary" id="run">Run</button>
-        <label for="examples" class="muted">Examples</label>
-        <select id="examples"><option value="">Named queries…</option></select>
-      </div>
-      <div id="status" class="status muted" role="status" aria-live="polite">Ready.</div>
-      <div class="scroll"><table id="result"></table></div>
-    </section>
-  </div>
-  <div style="display:grid; gap:16px; align-content:start; min-width:0">
-    <section aria-labelledby="c-h">
-      <h2 id="c-h">Rows per table (live)</h2>
-      <div id="counts" class="counts"></div>
-    </section>
-    <section aria-labelledby="a-h" class="audit">
-      <h2 id="a-h">Audit events (live, newest first)</h2>
-      <ul id="audit"></ul>
-    </section>
-  </div>
-</main>
+          <div class="bar2">
+            <label for="role">Run as</label>
+            <select id="role">
+              <option value="reader">reader · read-only</option>
+              <option value="app">app · insert and lifecycle update</option>
+            </select>
+            <label for="examples">Examples</label>
+            <select id="examples"><option value="">Named queries…</option></select>
+            <button class="primary" id="run">Run · Ctrl+Enter</button>
+          </div>
+        </div>
+        <div id="status" class="status" role="status" aria-live="polite">Ready.</div>
+        <div class="scroll"><table id="result"></table></div>
+      </section>
+    </div>
+
+    <div class="col">
+      <section aria-labelledby="c-h">
+        <p class="label" id="c-h">Rows per table · live</p>
+        <div id="counts" class="counts"></div>
+      </section>
+      <section class="audit" aria-labelledby="a-h">
+        <p class="label" id="a-h">Audit trail · newest first</p>
+        <ul id="audit"></ul>
+      </section>
+    </div>
+  </main>
+</div>
+<footer>Counts refresh every 2 seconds. Named queries are the same ones the website and API use.</footer>
+
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -106,16 +175,17 @@ async function refresh() {
         <span class="n">${t.rows.toLocaleString('en-US')}</span></div>`;
     }).join('');
     prev = Object.fromEntries(d.tables.map((t) => [t.name, t.rows]));
-    $('audit').innerHTML = d.audit.map((a) =>
-      `<li>#${a.audit_event_id} ${esc(a.event_time.slice(11, 19))} ${esc(a.action)} on ${esc(a.entity_table)} ${a.entity_id} <span class="muted">by ${esc(a.actor)}</span></li>`).join('');
-    $('live').className = 'live'; $('liveText').textContent = 'live · updated ' + new Date().toLocaleTimeString();
+    $('audit').innerHTML = d.audit.length ? d.audit.map((a) =>
+      `<li><span><span class="action">${esc(a.action)}</span> on ${esc(a.entity_table)} ${a.entity_id ?? ''}</span><span class="who">#${a.audit_event_id} · ${esc(a.event_time.slice(11, 19))} · ${esc(a.actor)}</span></li>`).join('')
+      : '<li class="empty">No audit events yet.</li>';
+    $('live').className = 'dot'; $('liveText').textContent = 'live · ' + new Date().toLocaleTimeString();
   } catch (e) {
-    $('live').className = 'live off'; $('liveText').textContent = 'database unavailable: start the cluster (db/cluster.sh start)';
+    $('live').className = 'dot off'; $('liveText').textContent = 'database unavailable · start it with db/cluster.sh start';
   }
 }
 
 async function run() {
-  $('status').className = 'status muted'; $('status').textContent = 'Running…';
+  $('status').className = 'status'; $('status').textContent = 'Running…';
   const r = await fetch('/api/query', { method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ sql: $('sql').value, role: $('role').value }) });
   const d = await r.json();

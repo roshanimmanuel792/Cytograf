@@ -20,6 +20,7 @@ export const nav = [
   { href: '/lineage', label: 'Lineage' },
   { href: '/benchmarks', label: 'Benchmarks' },
   { href: '/science', label: 'Science' },
+  { href: '/console', label: 'Console' },
 ];
 
 // ---- derived headline numbers (computed from exported data, never typed in) ----

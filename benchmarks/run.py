@@ -237,6 +237,9 @@ def main(profiles, cold=False):
                 t0 = time.perf_counter()
                 c.execute((ROOT / "benchmarks" / "scenarios" / "generate.sql").read_text())
                 c.execute("VACUUM (ANALYZE)")
+                # protocol v2 (2026-10-28): no autovacuum on the benchmarked tables, so background vacuum cannot land in a timed sweep
+                for t in BENCHED:
+                    c.execute(f"ALTER TABLE {t} SET (autovacuum_enabled = false)")
                 counts = dict(c.execute(
                     "SELECT 'processing_runs', count(*) FROM processing_runs UNION ALL SELECT 'evaluation_runs', count(*) FROM evaluation_runs "
                     "UNION ALL SELECT 'metrics', count(*) FROM metrics UNION ALL SELECT 'import_jobs', count(*) FROM import_jobs").fetchall())

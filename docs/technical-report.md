@@ -8,7 +8,7 @@ OmniEvidence is a PostgreSQL 18 registry that records where every research resul
 | Area | Result |
 |---|---|
 | Schema | 27 tables, 7 hand-written SQL migrations, every invariant a constraint or trigger |
-| Tests | 92 tests (constraints, privileges, concurrency, backup, queries, API, console, ingest) run on every push by GitHub Actions against a fresh PostgreSQL 18 |
+| Tests | 94 tests (constraints, privileges, concurrency, backup, queries, API, console, ingest) run on every push by GitHub Actions against a fresh PostgreSQL 18 |
 | Benchmarks | B1–B5 at profiles S/M; B1–B4 also at L (10⁷ metrics) and PG-cold at M (§6) |
 | Recovery | Backup restored onto a brand-new cluster: 28/28 tables identical (drill, §7) |
 | Security | 4 roles; two vulnerabilities found by testing and fixed (§5.3) |

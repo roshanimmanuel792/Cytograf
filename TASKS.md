@@ -97,6 +97,7 @@ Mark `[x]` only after implementation and verification; use `[~]` for active work
 - [x] Provenance explorer. (site `/lineage`)
 - [x] Experiment comparison view. (site `/science`: slope chart, spatial maps)
 - [x] Benchmark/query-plan view. (site `/benchmarks`: IQR charts, plan diffs)
+- [x] One app, one address: the built website at `/`, the console restyled to the site theme at `/console` (2026-10-28; `console.py`; path-traversal test).
 - [x] Live SQL console and table/audit visualizer. (`omnievidence.console`, launched by `OmniEvidence.exe`; reader/app roles only via `omnievidence_console`; 5 tests; 2026-10-27)
 - [~] Error, empty, and loading states. (static site built from exported data; spot maps load lazily; no empty-state for an unexported registry yet)
 
