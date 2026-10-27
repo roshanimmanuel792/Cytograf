@@ -8,7 +8,6 @@ import overview from '../data/overview.json';
 const runs = (s: string, p: string) => bench.filter((r) => r.scenario === s && r.scale_profile === p);
 const base = (s: string, p: string) => runs(s, p).find((r) => r.variant === 'baseline')!;
 const best = (s: string, p: string) => runs(s, p).filter((r) => r.variant !== 'baseline').sort((a, b) => a.median_ms - b.median_ms)[0];
-const x = (s: string, p: string) => (base(s, p).median_ms / best(s, p).median_ms);
 const kib = (b: number) => (b >= 1024 * 1024 ? `${(b / 1048576).toFixed(1)} MiB` : `${Math.round(b / 1024)} KiB`);
 // The access paths are the story: which tables are scanned, and through which index (names shortened).
 // The plans' story is what changed: access paths present only in the baseline vs only in the winning variant.
@@ -31,7 +30,7 @@ const scenarios = [
     finding: `Only unfinished jobs are ever “stale”. Indexing just those rows matched the full B-tree's speed at ${kib(v('B3', 'M/ordered', 'partial_I2').index_bytes)} instead of ${kib(v('B3', 'M/ordered', 'btree_status_started').index_bytes)}.`,
     verdict: 'Partial index adopted', tone: 'good', panels: [['M/ordered', '10⁵ import jobs']] },
   { id: 'B4', title: 'BRIN only works if time is physical.',
-    finding: `On rows stored in time order BRIN was ${x('B4', 'M/ordered').toFixed(0)}× faster than a scan; shuffled, it collapsed to ${(base('B4', 'M/shuffled').median_ms / v('B4', 'M/shuffled', 'brin_I3').median_ms).toFixed(1)}×. A plain B-tree won in both layouts, so BRIN was rejected despite being ${Math.round(v('B4', 'M/ordered', 'btree_started_at').index_bytes / v('B4', 'M/ordered', 'brin_I3').index_bytes)}× smaller.`,
+    finding: `On rows stored in time order BRIN was ${(base('B4', 'M/ordered').median_ms / v('B4', 'M/ordered', 'brin_I3').median_ms).toFixed(1)}× faster than a scan; shuffled, it collapsed to ${(base('B4', 'M/shuffled').median_ms / v('B4', 'M/shuffled', 'brin_I3').median_ms).toFixed(1)}×. A plain B-tree won in both layouts, so BRIN was rejected despite being ${Math.round(v('B4', 'M/ordered', 'btree_started_at').index_bytes / v('B4', 'M/ordered', 'brin_I3').index_bytes)}× smaller.`,
     verdict: 'B-tree adopted · BRIN rejected', tone: 'warn', panels: [['M/ordered', 'rows in time order'], ['M/shuffled', 'same rows, shuffled']] },
   { id: 'B5', ref: 'sessions=16', noPlan: true, unit: 'ms per colliding round, whiskers = IQR',
     title: 'Under contention, the constraint keeps the data right. ON CONFLICT keeps the errors away.',

@@ -43,3 +43,13 @@ def test_manifests_identical_after_restore(db_url, restored):
             ids = [r[0] for r in c.execute("SELECT evaluation_run_id FROM evaluation_runs ORDER BY 1").fetchall()]
             return [c.execute(query("q18_reproducibility_manifest"), {"evaluation_run_id": i}).fetchone()[2] for i in ids]
     assert hashes(db_url) == hashes(restored) != []
+
+
+def test_dump_carries_project_roles_without_passwords(db_url, tmp_path):
+    """Roles are cluster-wide, so pg_dump omits them; the roles file lets a restore work on a new cluster (D14)."""
+    dump(db_url, tmp_path / "x.dump")
+    sql = (tmp_path / "x.dump.roles.sql").read_text(encoding="utf-8")
+    for role in ("omnievidence_app", "omnievidence_reader", "omnievidence_console", "omnievidence_api"):
+        assert f"CREATE ROLE {role};" in sql
+    assert "PASSWORD" not in sql.upper() and "GRANTED BY" not in sql
+    assert all("omnievidence_" in line for line in sql.splitlines())

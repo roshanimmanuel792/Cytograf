@@ -1,7 +1,7 @@
 """Export the registry into the website's content layer (site/src/data/*.json) and the tissue scans into WebP.
 
 Presentation never queries PostgreSQL: every number on the site comes from a named query in db/queries/ run here as
-the least-privilege app role, so re-running this after new imports/experiments/benchmarks refreshes the site.
+the read-only reader role, so re-running this after new imports/experiments/benchmarks refreshes the site.
 Usage: uv run python -m omnievidence.export_site
 """
 import gzip
@@ -9,8 +9,7 @@ import io
 import json
 import re
 import subprocess
-from datetime import date, datetime
-from decimal import Decimal
+from datetime import datetime
 from pathlib import Path
 
 import numpy as np
@@ -18,27 +17,11 @@ import pandas as pd
 import psycopg
 from PIL import Image
 
-from omnievidence.db import DATABASE_URL, ROOT, query
+from omnievidence.db import DATABASE_URL, ROOT, plain, query, rows
 
 SITE = ROOT / "site"
 DATA, PUBLIC = SITE / "src" / "data", SITE / "public"
 RAW = ROOT / "data" / "raw" / "GSE301720"
-
-
-def plain(v):
-    if isinstance(v, Decimal):
-        return float(v)
-    if isinstance(v, (datetime, date)):
-        return v.isoformat()
-    if hasattr(v, "total_seconds"):
-        return v.total_seconds()
-    return v
-
-
-def rows(con, name=None, sql=None, **params):
-    cur = con.execute(sql or query(name), params or None)
-    cols = [d.name for d in cur.description]
-    return [{c: plain(v) for c, v in zip(cols, r)} for r in cur.fetchall()]
 
 
 def write(name, obj):

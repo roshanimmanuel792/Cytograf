@@ -22,7 +22,7 @@
   },
   {
    "table_name": "benchmark_measurements",
-   "n_rows": 8660,
+   "n_rows": 9640,
    "n_pk": 1,
    "n_fk": 1,
    "n_unique": 0,
@@ -32,7 +32,7 @@
   },
   {
    "table_name": "benchmark_plans",
-   "n_rows": 41,
+   "n_rows": 103,
    "n_pk": 1,
    "n_fk": 1,
    "n_unique": 0,
@@ -42,7 +42,7 @@
   },
   {
    "table_name": "benchmark_runs",
-   "n_rows": 17,
+   "n_rows": 41,
    "n_pk": 1,
    "n_fk": 1,
    "n_unique": 0,

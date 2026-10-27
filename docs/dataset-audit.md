@@ -65,13 +65,25 @@ Audit of candidate **GSE301720**, checked 2026-10-21 (two passes). Every value c
 - Metrics and justification: with 8 patient-level predictions, AUROC can only take a few discrete values, and any uncertainty interval would span most of [0, 1]. No metric from this cohort could support a generalisation claim.
 - Decision: **`exploratory only`**. Predictive-claim eligibility is `more evidence required`.
 - Evidence-based rationale: the response labels exist and are balanced, but there are only 8 independent patients. Those patients are confounded by site and possibly slide, and the label definition has not been verified. So SpatialRx should do exploratory spatial analysis: QC, spot clustering, spatial neighbourhood statistics and ligand–receptor co-localisation, with descriptive Responder vs Non-Responder summaries at patient level. Any expression-only vs expression + spatial comparison would be a leakage-safe methods demonstration (leave-one-patient-out) whose results are reported as non-generalisable. Whether to run that demonstration at all is an open decision for review.
-- Possible larger source (candidate, **not verified**): the paper also reports CosMx single-cell data from 26 patients, deposited on Dryad. Its labels, terms and format would need a separate audit.
+- **Second-dataset candidate, audited 2026-10-27: CosMx on Dryad. Not eligible for supervised learning.**
+  - Record: doi:10.5061/dryad.n2z34tn7x (Dinh, Golfinos-Owens; published 2026-03-09; 2.49 GB). Files: `CosMx_RNA_TMA_Data_Expr.zip` (1.53 GB, 1000-gene panel; transcript, cell and polygon coordinates in px, 0.168 µm/px, FOVs of 4480 × 4480 px), `CosMx_Protein_TMA_Data_Expr.zip` (958 MB, 64-plex), two TMA map files and the README.
+  - Terms: Dryad's site licence ("licensed for reuse", linked to Dryad terms); no separate licence is named on the page.
+  - Subjects: the README says "68 tumor microarray cores from 23 HNSCC patients", identified by letters only, with several cores per patient. Counts **disagree** across versions of the work: the published paper gives 23 patients (10 Responders / 13 Non-Responders), the preprint 24 (11 / 13).
+  - **Labels: absent.** The deposited files have no response column; the only per-patient field is the core → patient-letter map. The response labels, and their definition, would come from the inaccessible supplement (item 1).
+  - **Decision:** not ingested. Without labels, the CosMx data cannot move SpatialRx past exploratory analysis. Ingesting it would add a second assay (single-cell spatial, cores nested in patients) for a registry demonstration only, at the cost of a 2.5 GB download and a new parser. If supplement 15 provides per-patient labels, this decision should be revisited: 23–24 patients would support a patient-level evaluation with real uncertainty estimates, unlike 8.
 
-## Open items (do not block DBMS work)
-1. Response criterion and per-patient clinical data: read Supplementary Table 1 and the Supplementary Methods manually in a browser.
-2. Slide assignment for the 8 sections: not in GEO, the main text or the code. Ask the authors, or leave as NULL.
-3. Reason the samples `ck17_209`, `ck17_21` and `ck17_27` were excluded.
-4. GEO-specific disclaimer text: read manually.
+## Open items: re-checked 2026-10-27
+Every source that can be read programmatically has now been checked. The outcome per item:
+
+1. **Response criterion: not defined in any accessible source. Status: cannot be verified by script; one manual step is left.**
+   - The main text (PMC13093465, re-read 2026-10-27) gives only group counts ("n=4 Non-Responders, n=4 Responders" for Visium; "10 Responders and 13 Non-Responders" for CosMx). It never names RECIST, best overall response or a time window; RECIST 1.1 appears only as reference 36. For an external GeoMx dataset it says "analyzed by provided ICB response metric (CLINICAL.BENEFIT)", which suggests clinical benefit but is not stated for this cohort.
+   - The article has 16 supplementary files. `NIHMS2158099-supplement-15.xlsx` is the likely clinical table and `-14.docx` the likely Supplementary Methods. PMC serves both behind a browser proof-of-work check, which this project does not try to circumvent. Europe PMC reports the article "is not open access", so it has no supplement API. No preprint exists. The authors' code (`huydinhlab/Golfinos_Owens_HNSCC_ICI`) uses `Response` values only, without a definition.
+   - A bioRxiv preprint exists (doi:10.1101/2025.03.24.644582, read 2026-10-27). It defers its Methods to an "Online Supplementary Methods section" and does not define the response classes in the main text either.
+   - **Manual step:** open https://pmc.ncbi.nlm.nih.gov/articles/PMC13093465/ in a browser, download supplements 14 and 15, and record the criterion here.
+   - **Until then:** the label is used as "Responder / Non-Responder as reported by the authors; criterion not stated". This is one more reason SpatialRx stays exploratory (§ML eligibility).
+2. **Slide assignment: final status unknown (NULL).** It is not in GEO, the main text (which states only "four samples per Visium slide"), or the code. Slide therefore remains an uncontrollable possible batch factor, and it is reported as a limitation.
+3. **The excluded samples `ck17_209`, `ck17_21`, `ck17_27`: final status unexplained.** The published text does not mention them at all. It says only that the authors "looked at Visium spots from the eight patients' data". They appear only as a filter in the authors' code. The possible selection effect stays a stated limitation.
+4. **GEO disclaimer page: not readable by script** (browser check, re-tried 2026-10-27). The NCBI policies page quoted under "License/terms" governs GEO data and was read. The working policy is unchanged.
 
 ## Implications for OmniEvidence
 - Real-data volume is small: 1 source, 1 dataset, 1 version, 8 subjects, samples and sections, 1 label definition, and 73 files (8 × 9 per-sample files + the archive). Real data proves correctness and lineage. DBMS scale benchmarks must use clearly labelled synthetic metadata.

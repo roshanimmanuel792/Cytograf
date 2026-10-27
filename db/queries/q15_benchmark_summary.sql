@@ -4,6 +4,7 @@ WITH latest AS (
   SELECT DISTINCT ON (s.name, r.scale_profile) s.name AS scenario, s.workload_id, s.question, r.benchmark_run_id,
          r.scale_profile, r.environment
   FROM benchmark_runs r JOIN benchmark_scenarios s USING (benchmark_scenario_id)
+  WHERE NOT r.environment ? 'void'  -- invalidated runs stay on record but are never summarized
   ORDER BY s.name, r.scale_profile, r.started_at DESC
 )
 SELECT l.scenario, l.workload_id, l.question, l.scale_profile, l.benchmark_run_id, v.key AS variant,

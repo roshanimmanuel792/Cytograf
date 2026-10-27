@@ -4,8 +4,10 @@ For each profile/layout: build a fresh database from migrations, generate data, 
 variant: create indexes (size + build time), check the result checksum against baseline, capture one
 EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON), run 3 warm-up and 20 timed sweeps over a fixed seeded parameter list.
 Results go to the registry database's benchmark_* tables and to benchmarks/results/*.json.
+--cold: PG-cold / OS-warm protocol. Restart the cluster (db/cluster.sh) before each of COLD_REPS timed sweeps, no
+warm-up. Windows' OS file cache cannot be dropped, so this is never labelled "cold".
 
-Usage: uv run python benchmarks/run.py S M
+Usage: uv run python benchmarks/run.py [--cold] S M L
 """
 import hashlib
 import json
@@ -25,14 +27,20 @@ from psycopg.types.json import Jsonb
 from omnievidence.db import DATABASE_URL, ROOT, fresh_database, migrate, query
 
 REGISTRY_URL = DATABASE_URL
-SEED, WARMUP, REPS = 42, 3, 20
-PROFILES = {  # docs/benchmark-protocol.md scale profiles (L omitted: see report)
+SEED, WARMUP, REPS, COLD_REPS = 42, 3, 20, 10
+PROFILES = {  # docs/benchmark-protocol.md scale profiles
     "S": dict(n_dv=10, n_pr=100, n_eval=1_000, n_jobs=1_000, live_every=100),
     "M": dict(n_dv=100, n_pr=10_000, n_eval=100_000, n_jobs=100_000, live_every=100),
+    "L": dict(n_dv=1_000, n_pr=100_000, n_eval=1_000_000, n_jobs=1_000_000, live_every=1_000),
 }
 UTC = timezone.utc
 STALE_SQL = ("SELECT import_job_id, started_at FROM import_jobs "
              "WHERE status = 'running' AND started_at < %(as_of)s - %(stale_after)s ORDER BY import_job_id")
+# Migration 0003 adopted the winners of B1/B3/B4. A baseline must not contain them, so they are dropped after migrating
+# to head; baseline_is_index_free() then refuses to measure if any other non-unique index exists on these tables.
+ADOPTED = ["evaluation_runs_feature_set_id_idx", "evaluation_runs_experiment_id_idx", "processing_runs_dataset_version_id_idx",
+           "import_jobs_live_started_at_idx", "processing_runs_started_at_idx", "evaluation_runs_started_at_idx"]
+BENCHED = ("evaluation_runs", "processing_runs", "import_jobs", "metrics", "artifacts", "feature_sets")
 I1 = ["CREATE INDEX i1a ON evaluation_runs (feature_set_id)",
       "CREATE INDEX i1b ON evaluation_runs (experiment_id)",
       "CREATE INDEX i1c ON processing_runs (dataset_version_id)"]
@@ -74,6 +82,12 @@ def scenarios(p, rng):
     }
 
 
+def baseline_is_index_free(c):
+    extra = c.execute("SELECT i.indexrelid::regclass::text FROM pg_index i WHERE i.indrelid::regclass::text = ANY(%s) "
+                      "AND NOT i.indisunique", [list(BENCHED)]).fetchall()
+    assert not extra, f"baseline contains non-unique indexes {extra}; results would not be a baseline"
+
+
 def sweep(c, sql, params):
     t0 = time.perf_counter()
     rows = 0
@@ -112,7 +126,13 @@ def write_cost(c, table, sql, reps=5):
     return statistics.median(times)
 
 
-def run_scenario(c, sid, sc):
+def restart_cluster():
+    for action in ("stop", "start"):
+        subprocess.run(["bash", str(ROOT / "db" / "cluster.sh"), action], check=True, capture_output=True)
+
+
+def run_scenario(c, sid, sc, url=None, cold=False):
+    """Returns (results per variant, connection): a cold run restarts the server, so it hands back a new connection."""
     out, base_sum = {}, None
     for variant, ddl in sc["variants"].items():
         t0 = time.perf_counter()
@@ -125,21 +145,29 @@ def run_scenario(c, sid, sc):
         csum = checksum(c, sc["sql"], sc["params"])
         base_sum = base_sum or csum
         plan = c.execute("EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) " + sc["sql"], sc["params"][0]).fetchone()[0]
-        for _ in range(WARMUP):
-            sweep(c, sc["sql"], sc["params"])
-        reps = [sweep(c, sc["sql"], sc["params"]) for _ in range(REPS)]
+        if cold:
+            reps = []
+            for _ in range(COLD_REPS):
+                c.close()
+                restart_cluster()
+                c = psycopg.connect(url, autocommit=True)
+                reps.append(sweep(c, sc["sql"], sc["params"]))
+        else:
+            for _ in range(WARMUP):
+                sweep(c, sc["sql"], sc["params"])
+            reps = [sweep(c, sc["sql"], sc["params"]) for _ in range(REPS)]
         ms = [r[0] for r in reps]
         q = statistics.quantiles(ms, n=4)
         out[variant] = dict(index_ddl=ddl, index_bytes=size, build_ms=build_ms, result_checksum=csum,
                             correct=csum == base_sum, plan=plan, plan_summary=plan_summary(plan), elapsed_ms=ms,
                             rows=reps[0][1], median_ms=statistics.median(ms), q1_ms=q[0], q3_ms=q[2],
                             min_ms=min(ms), max_ms=max(ms),
-                            write_ms=write_cost(c, *sc["write"]) if "write" in sc else None)
+                            write_ms=write_cost(c, *sc["write"]) if "write" in sc and not cold else None)
         print(f"  {sid} {variant:22s} median {out[variant]['median_ms']:9.2f} ms  IQR [{q[0]:.2f}, {q[2]:.2f}]  "
               f"rows {reps[0][1]}  idx {size / 1024:.0f} KiB  correct={out[variant]['correct']}", flush=True)
         for n in names:
             c.execute(f"DROP INDEX {n}")
-    return out
+    return out, c
 
 
 def decide(variants):
@@ -166,7 +194,7 @@ def environment(c):
             "cpu": platform.processor(), "cpu_count": os.cpu_count(), "python": platform.python_version(), "git": rev}
 
 
-def record(registry, sid, sc, profile, layout, env, variants):
+def record(registry, sid, sc, profile, layout, env, variants, cold=False):
     scen_id = registry.execute(
         "INSERT INTO benchmark_scenarios (name, version, workload_id, question) VALUES (%s, 1, %s, %s) "
         "ON CONFLICT (name, version) DO UPDATE SET question = EXCLUDED.question RETURNING benchmark_scenario_id",
@@ -175,11 +203,13 @@ def record(registry, sid, sc, profile, layout, env, variants):
         "INSERT INTO benchmark_runs (benchmark_scenario_id, scale_profile, is_synthetic, generator_seed, schema_revision, "
         "pg_version, environment, cache_protocol, warmup_count, repetitions) VALUES (%s, %s, true, %s, %s, %s, %s, %s, %s, %s) "
         "RETURNING benchmark_run_id",
-        [scen_id, f"{profile}/{layout}", SEED, env["git"], env["pg_version"],
+        [scen_id, f"{profile}/{layout}" + ("/pg-cold" if cold else ""), SEED, env["git"], env["pg_version"],
          Jsonb({**env, "variants": {k: {x: v[x] for x in ("index_ddl", "index_bytes", "build_ms", "write_ms", "decision",
                                                           "median_ms", "q1_ms", "q3_ms", "plan_summary")}
                                     for k, v in variants.items()}}),
-         "warm: PG and OS caches warm; one sweep = all parameters once", WARMUP, REPS]).fetchone()[0]
+         "PG-cold/OS-warm: cluster restarted before each timed sweep, no warm-up; one sweep = all parameters once"
+         if cold else "warm: PG and OS caches warm; one sweep = all parameters once",
+         0 if cold else WARMUP, COLD_REPS if cold else REPS]).fetchone()[0]
     for name, v in variants.items():
         registry.execute("INSERT INTO benchmark_plans VALUES (%s, %s, %s, %s, %s)",
                          [run_id, name, "; ".join(v["index_ddl"]) or None, Jsonb(v["plan"]), v["result_checksum"]])
@@ -192,7 +222,7 @@ def record(registry, sid, sc, profile, layout, env, variants):
     return run_id
 
 
-def main(profiles):
+def main(profiles, cold=False):
     results = []
     for profile in profiles:
         for layout in ("ordered", "shuffled"):
@@ -200,6 +230,8 @@ def main(profiles):
             url = fresh_database(f"omnievidence_bench_{profile.lower()}_{layout}")
             migrate(url)
             with psycopg.connect(url, autocommit=True) as c:
+                c.execute("DROP INDEX " + ", ".join(ADOPTED))
+                baseline_is_index_free(c)
                 for k, v in {**p, "seed": SEED / 1000, "layout": layout}.items():
                     c.execute("SELECT set_config(%s, %s, false)", [f"bench.{k}", str(v)])
                 t0 = time.perf_counter()
@@ -213,18 +245,19 @@ def main(profiles):
                 all_sc = scenarios(p, random.Random(SEED))
                 wanted = all_sc if layout == "ordered" else {"B4": all_sc["B4"]}  # layout only matters for B4
                 for sid, sc in wanted.items():
-                    variants = run_scenario(c, sid, sc)
+                    variants, c = run_scenario(c, sid, sc, url, cold)
                     decide(variants)
                     with psycopg.connect(REGISTRY_URL, autocommit=True) as registry:
-                        run_id = record(registry, sid, sc, profile, layout, env, variants)
+                        run_id = record(registry, sid, sc, profile, layout, env, variants, cold)
                     results.append(dict(run_id=run_id, scenario=sid, workload=sc["workload"], question=sc["question"],
-                                        profile=profile, layout=layout, counts=counts, env=env,
+                                        profile=profile, layout=layout, cold=cold, counts=counts, env=env,
                                         variants={k: {x: y for x, y in v.items() if x != "plan"} for k, v in variants.items()}))
-    out = ROOT / "benchmarks" / "results" / f"run-{datetime.now(UTC):%Y%m%dT%H%M%SZ}.json"
+    out = ROOT / "benchmarks" / "results" / f"run-{'cold-' if cold else ''}{datetime.now(UTC):%Y%m%dT%H%M%SZ}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(results, indent=1, default=str))
     print(f"wrote {out}")
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:] or ["S"])
+    args = sys.argv[1:]
+    main([a for a in args if a != "--cold"] or ["S"], cold="--cold" in args)

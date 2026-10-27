@@ -1,0 +1,774 @@
+[
+ {
+  "run_id": 32,
+  "scenario": "B1",
+  "workload": "W13",
+  "question": "Do child-side FK indexes help reverse lineage (impact analysis)?",
+  "profile": "M",
+  "layout": "ordered",
+  "cold": true,
+  "counts": {
+   "processing_runs": 10000,
+   "evaluation_runs": 100000,
+   "metrics": 1000000,
+   "import_jobs": 100000
+  },
+  "env": {
+   "pg_version": "PostgreSQL 18.4 on x86_64-windows, compiled by msvc-19.44.35227, 64-bit",
+   "settings": {
+    "effective_cache_size": "524288",
+    "jit": "on",
+    "max_parallel_workers_per_gather": "2",
+    "random_page_cost": "4",
+    "shared_buffers": "16384",
+    "TimeZone": "UTC",
+    "track_io_timing": "off",
+    "work_mem": "4096"
+   },
+   "os": "Windows-11-10.0.26200-SP0",
+   "cpu": "AMD64 Family 25 Model 68 Stepping 1, AuthenticAMD",
+   "cpu_count": 16,
+   "python": "3.14.0",
+   "git": "4737acd"
+  },
+  "variants": {
+   "baseline": {
+    "index_ddl": [],
+    "index_bytes": 0,
+    "build_ms": 0.0012999989849049598,
+    "result_checksum": "0345af5f2227ff8d424b6a607792e984",
+    "correct": true,
+    "plan_summary": {
+     "nodes": [
+      "Aggregate",
+      "Nested Loop",
+      "Index Scan on metrics using metrics_evaluation_run_id_metric_name_partition_fold_key",
+      "Gather Merge",
+      "Sort",
+      "Hash Join",
+      "Hash",
+      "Seq Scan on experiments",
+      "Hash Join",
+      "Hash",
+      "Nested Loop",
+      "Index Scan on feature_sets using feature_sets_artifact_id_feature_family_version_key",
+      "Hash Join",
+      "Hash",
+      "Index Only Scan on processing_runs using processing_runs_processing_run_id_dataset_version_id_key",
+      "Seq Scan on artifacts",
+      "Seq Scan on evaluation_runs"
+     ],
+     "shared_hit": 6798,
+     "shared_read": 0,
+     "temp_written": 0,
+     "execution_ms": 88.625
+    },
+    "elapsed_ms": [
+     737.9006999999547,
+     737.8783999993175,
+     733.4541000000172,
+     1050.222700001541,
+     755.3490000009333,
+     782.4617000005674,
+     888.8083999991068,
+     768.3135999996011,
+     859.3811000009737,
+     1219.9813000006543
+    ],
+    "rows": 10,
+    "median_ms": 775.3876500000842,
+    "q1_ms": 737.8951249997954,
+    "q3_ms": 929.1619749997153,
+    "min_ms": 733.4541000000172,
+    "max_ms": 1219.9813000006543,
+    "write_ms": null,
+    "decision": "baseline"
+   },
+   "fk_indexes_I1": {
+    "index_ddl": [
+     "CREATE INDEX i1a ON evaluation_runs (feature_set_id)",
+     "CREATE INDEX i1b ON evaluation_runs (experiment_id)",
+     "CREATE INDEX i1c ON processing_runs (dataset_version_id)"
+    ],
+    "index_bytes": 2646016,
+    "build_ms": 247.49729999894043,
+    "result_checksum": "0345af5f2227ff8d424b6a607792e984",
+    "correct": true,
+    "plan_summary": {
+     "nodes": [
+      "Aggregate",
+      "Sort",
+      "Nested Loop",
+      "Index Scan on metrics using metrics_evaluation_run_id_metric_name_partition_fold_key",
+      "Hash Join",
+      "Hash",
+      "Seq Scan on experiments",
+      "Nested Loop",
+      "Index Scan on evaluation_runs using i1a",
+      "Nested Loop",
+      "Index Scan on feature_sets using feature_sets_artifact_id_feature_family_version_key",
+      "Hash Join",
+      "Hash",
+      "Bitmap Heap Scan on processing_runs",
+      "Bitmap Index Scan using i1c",
+      "Seq Scan on artifacts"
+     ],
+     "shared_hit": 7001,
+     "shared_read": 0,
+     "temp_written": 0,
+     "execution_ms": 18.581
+    },
+    "elapsed_ms": [
+     401.7539999986184,
+     364.2725000008795,
+     359.2535999996471,
+     362.30410000098345,
+     349.12050000093586,
+     377.20489999992424,
+     357.2494000000006,
+     374.4260999992548,
+     362.3912000002747,
+     405.08889999910025
+    ],
+    "rows": 10,
+    "median_ms": 363.3318500005771,
+    "q1_ms": 358.7525499997355,
+    "q3_ms": 383.3421749995978,
+    "min_ms": 349.12050000093586,
+    "max_ms": 405.08889999910025,
+    "write_ms": null,
+    "decision": "faster (IQRs disjoint)"
+   }
+  }
+ },
+ {
+  "run_id": 33,
+  "scenario": "B2",
+  "workload": "W3",
+  "question": "Negative control: does forward lineage gain anything from FK indexes?",
+  "profile": "M",
+  "layout": "ordered",
+  "cold": true,
+  "counts": {
+   "processing_runs": 10000,
+   "evaluation_runs": 100000,
+   "metrics": 1000000,
+   "import_jobs": 100000
+  },
+  "env": {
+   "pg_version": "PostgreSQL 18.4 on x86_64-windows, compiled by msvc-19.44.35227, 64-bit",
+   "settings": {
+    "effective_cache_size": "524288",
+    "jit": "on",
+    "max_parallel_workers_per_gather": "2",
+    "random_page_cost": "4",
+    "shared_buffers": "16384",
+    "TimeZone": "UTC",
+    "track_io_timing": "off",
+    "work_mem": "4096"
+   },
+   "os": "Windows-11-10.0.26200-SP0",
+   "cpu": "AMD64 Family 25 Model 68 Stepping 1, AuthenticAMD",
+   "cpu_count": 16,
+   "python": "3.14.0",
+   "git": "4737acd"
+  },
+  "variants": {
+   "baseline": {
+    "index_ddl": [],
+    "index_bytes": 0,
+    "build_ms": 0.0005000001692678779,
+    "result_checksum": "a00c49acb396a6d9992acc2e4e530ca2",
+    "correct": true,
+    "plan_summary": {
+     "nodes": [
+      "Nested Loop",
+      "Index Scan on datasets using datasets_pkey",
+      "Nested Loop",
+      "Index Scan on dataset_versions using dataset_versions_dataset_version_id_dataset_id_key",
+      "Nested Loop",
+      "Index Scan on pipeline_versions using pipeline_versions_pkey",
+      "Nested Loop",
+      "Index Scan on processing_runs using processing_runs_pkey",
+      "Nested Loop",
+      "Index Scan on artifacts using artifacts_pkey",
+      "Nested Loop",
+      "Index Scan on feature_sets using feature_sets_pkey",
+      "Nested Loop",
+      "Index Scan on splits using splits_split_id_experiment_id_key",
+      "Nested Loop",
+      "Index Scan on model_configs using model_configs_pkey",
+      "Nested Loop",
+      "Index Scan on evaluation_runs using evaluation_runs_pkey",
+      "Index Scan on metrics using metrics_pkey"
+     ],
+     "shared_hit": 26,
+     "shared_read": 0,
+     "temp_written": 0,
+     "execution_ms": 0.26
+    },
+    "elapsed_ms": [
+     100.05389999969339,
+     104.056700000001,
+     87.90930000031949,
+     92.28369999982533,
+     87.58529999977327,
+     89.31990000019141,
+     87.1556000001874,
+     88.85550000013609,
+     95.67930000048364,
+     93.3762000004208
+    ],
+    "rows": 10,
+    "median_ms": 90.80180000000837,
+    "q1_ms": 87.82830000018294,
+    "q3_ms": 96.77295000028607,
+    "min_ms": 87.1556000001874,
+    "max_ms": 104.056700000001,
+    "write_ms": null,
+    "decision": "baseline"
+   },
+   "fk_indexes_I1": {
+    "index_ddl": [
+     "CREATE INDEX i1a ON evaluation_runs (feature_set_id)",
+     "CREATE INDEX i1b ON evaluation_runs (experiment_id)",
+     "CREATE INDEX i1c ON processing_runs (dataset_version_id)"
+    ],
+    "index_bytes": 2646016,
+    "build_ms": 212.15900000061083,
+    "result_checksum": "a00c49acb396a6d9992acc2e4e530ca2",
+    "correct": true,
+    "plan_summary": {
+     "nodes": [
+      "Nested Loop",
+      "Index Scan on datasets using datasets_pkey",
+      "Nested Loop",
+      "Index Scan on dataset_versions using dataset_versions_dataset_version_id_dataset_id_key",
+      "Nested Loop",
+      "Index Scan on pipeline_versions using pipeline_versions_pkey",
+      "Nested Loop",
+      "Index Scan on processing_runs using processing_runs_pkey",
+      "Nested Loop",
+      "Index Scan on artifacts using artifacts_pkey",
+      "Nested Loop",
+      "Index Scan on feature_sets using feature_sets_pkey",
+      "Nested Loop",
+      "Index Scan on splits using splits_split_id_experiment_id_key",
+      "Nested Loop",
+      "Index Scan on model_configs using model_configs_pkey",
+      "Nested Loop",
+      "Index Scan on evaluation_runs using evaluation_runs_pkey",
+      "Index Scan on metrics using metrics_pkey"
+     ],
+     "shared_hit": 26,
+     "shared_read": 0,
+     "temp_written": 0,
+     "execution_ms": 0.169
+    },
+    "elapsed_ms": [
+     136.36109999970358,
+     139.88229999995383,
+     92.16159999959928,
+     95.52649999932328,
+     150.49569999973755,
+     95.14089999902353,
+     102.89990000092075,
+     102.23810000024969,
+     98.63319999931264,
+     93.44969999983732
+    ],
+    "rows": 10,
+    "median_ms": 100.43564999978116,
+    "q1_ms": 94.71809999922698,
+    "q3_ms": 137.24139999976614,
+    "min_ms": 92.16159999959928,
+    "max_ms": 150.49569999973755,
+    "write_ms": null,
+    "decision": "neutral (IQRs overlap)"
+   }
+  }
+ },
+ {
+  "run_id": 34,
+  "scenario": "B3",
+  "workload": "W6",
+  "question": "Best index for the stale-job lookup: none, full B-tree or partial?",
+  "profile": "M",
+  "layout": "ordered",
+  "cold": true,
+  "counts": {
+   "processing_runs": 10000,
+   "evaluation_runs": 100000,
+   "metrics": 1000000,
+   "import_jobs": 100000
+  },
+  "env": {
+   "pg_version": "PostgreSQL 18.4 on x86_64-windows, compiled by msvc-19.44.35227, 64-bit",
+   "settings": {
+    "effective_cache_size": "524288",
+    "jit": "on",
+    "max_parallel_workers_per_gather": "2",
+    "random_page_cost": "4",
+    "shared_buffers": "16384",
+    "TimeZone": "UTC",
+    "track_io_timing": "off",
+    "work_mem": "4096"
+   },
+   "os": "Windows-11-10.0.26200-SP0",
+   "cpu": "AMD64 Family 25 Model 68 Stepping 1, AuthenticAMD",
+   "cpu_count": 16,
+   "python": "3.14.0",
+   "git": "4737acd"
+  },
+  "variants": {
+   "baseline": {
+    "index_ddl": [],
+    "index_bytes": 0,
+    "build_ms": 0.00039999940781854093,
+    "result_checksum": "83144ae97f2cca252d0676c27f02847c",
+    "correct": true,
+    "plan_summary": {
+     "nodes": [
+      "Sort",
+      "Seq Scan on import_jobs"
+     ],
+     "shared_hit": 1324,
+     "shared_read": 0,
+     "temp_written": 0,
+     "execution_ms": 11.472
+    },
+    "elapsed_ms": [
+     48.36760000034701,
+     45.260099999723025,
+     51.7558999999892,
+     70.96289999935834,
+     48.547999998845626,
+     80.30549999966752,
+     49.252200000410085,
+     47.389200000907294,
+     48.027599999841186,
+     48.3633000003465
+    ],
+    "rows": 996,
+    "median_ms": 48.45779999959632,
+    "q1_ms": 47.86800000010771,
+    "q3_ms": 56.55764999983148,
+    "min_ms": 45.260099999723025,
+    "max_ms": 80.30549999966752,
+    "write_ms": null,
+    "decision": "baseline"
+   },
+   "btree_status_started": {
+    "index_ddl": [
+     "CREATE INDEX i_full ON import_jobs (status, started_at)"
+    ],
+    "index_bytes": 4079616,
+    "build_ms": 221.76349999972444,
+    "result_checksum": "83144ae97f2cca252d0676c27f02847c",
+    "correct": true,
+    "plan_summary": {
+     "nodes": [
+      "Sort",
+      "Bitmap Heap Scan on import_jobs",
+      "Bitmap Index Scan using i_full"
+     ],
+     "shared_hit": 1002,
+     "shared_read": 0,
+     "temp_written": 0,
+     "execution_ms": 1.451
+    },
+    "elapsed_ms": [
+     45.915500000774045,
+     37.14430000036373,
+     39.579299998877104,
+     41.14149999986694,
+     58.56040000071516,
+     48.67009999907168,
+     44.966900000872556,
+     43.35210000135703,
+     38.55659999862837,
+     69.89210000028834
+    ],
+    "rows": 996,
+    "median_ms": 44.15950000111479,
+    "q1_ms": 39.32362499881492,
+    "q3_ms": 51.14267499948255,
+    "min_ms": 37.14430000036373,
+    "max_ms": 69.89210000028834,
+    "write_ms": null,
+    "decision": "neutral (IQRs overlap)"
+   },
+   "partial_I2": {
+    "index_ddl": [
+     "CREATE INDEX i2 ON import_jobs (started_at) WHERE status IN ('pending','running')"
+    ],
+    "index_bytes": 40960,
+    "build_ms": 121.10509999911301,
+    "result_checksum": "83144ae97f2cca252d0676c27f02847c",
+    "correct": true,
+    "plan_summary": {
+     "nodes": [
+      "Sort",
+      "Index Scan on import_jobs using i2"
+     ],
+     "shared_hit": 1000,
+     "shared_read": 0,
+     "temp_written": 0,
+     "execution_ms": 1.033
+    },
+    "elapsed_ms": [
+     46.474900000248454,
+     45.36240000015823,
+     46.169300001565716,
+     46.66259999976319,
+     52.58449999928416,
+     59.3085999989853,
+     55.55090000052587,
+     49.12030000014056,
+     45.22240000005695,
+     47.11170000155107
+    ],
+    "rows": 996,
+    "median_ms": 46.88715000065713,
+    "q1_ms": 45.967575001213845,
+    "q3_ms": 53.32609999959459,
+    "min_ms": 45.22240000005695,
+    "max_ms": 59.3085999989853,
+    "write_ms": null,
+    "decision": "neutral (IQRs overlap)"
+   }
+  }
+ },
+ {
+  "run_id": 35,
+  "scenario": "B4",
+  "workload": "W8",
+  "question": "BRIN vs B-tree for time-window aggregation, by physical layout",
+  "profile": "M",
+  "layout": "ordered",
+  "cold": true,
+  "counts": {
+   "processing_runs": 10000,
+   "evaluation_runs": 100000,
+   "metrics": 1000000,
+   "import_jobs": 100000
+  },
+  "env": {
+   "pg_version": "PostgreSQL 18.4 on x86_64-windows, compiled by msvc-19.44.35227, 64-bit",
+   "settings": {
+    "effective_cache_size": "524288",
+    "jit": "on",
+    "max_parallel_workers_per_gather": "2",
+    "random_page_cost": "4",
+    "shared_buffers": "16384",
+    "TimeZone": "UTC",
+    "track_io_timing": "off",
+    "work_mem": "4096"
+   },
+   "os": "Windows-11-10.0.26200-SP0",
+   "cpu": "AMD64 Family 25 Model 68 Stepping 1, AuthenticAMD",
+   "cpu_count": 16,
+   "python": "3.14.0",
+   "git": "4737acd"
+  },
+  "variants": {
+   "baseline": {
+    "index_ddl": [],
+    "index_bytes": 0,
+    "build_ms": 0.0006999998731771484,
+    "result_checksum": "c7e528b1ad7bf2fe14ad54751422c59f",
+    "correct": true,
+    "plan_summary": {
+     "nodes": [
+      "Aggregate",
+      "Sort",
+      "Result",
+      "Append",
+      "Seq Scan on evaluation_runs",
+      "Seq Scan on processing_runs"
+     ],
+     "shared_hit": 1845,
+     "shared_read": 0,
+     "temp_written": 0,
+     "execution_ms": 14.346
+    },
+    "elapsed_ms": [
+     212.854100000186,
+     207.18379999925673,
+     192.6954000009573,
+     197.5775999999314,
+     210.72689999891736,
+     194.47840000066208,
+     197.32160000057775,
+     191.23369999942952,
+     232.8840999998647,
+     193.19890000042506
+    ],
+    "rows": 120,
+    "median_ms": 197.44960000025458,
+    "q1_ms": 193.07302500055812,
+    "q3_ms": 211.25869999923452,
+    "min_ms": 191.23369999942952,
+    "max_ms": 232.8840999998647,
+    "write_ms": null,
+    "decision": "baseline"
+   },
+   "btree_started_at": {
+    "index_ddl": [
+     "CREATE INDEX b_pr ON processing_runs (started_at)",
+     "CREATE INDEX b_er ON evaluation_runs (started_at)"
+    ],
+    "index_bytes": 2506752,
+    "build_ms": 103.82319999916945,
+    "result_checksum": "c7e528b1ad7bf2fe14ad54751422c59f",
+    "correct": true,
+    "plan_summary": {
+     "nodes": [
+      "Aggregate",
+      "Sort",
+      "Result",
+      "Append",
+      "Index Scan on evaluation_runs using b_er",
+      "Index Scan on processing_runs using b_pr"
+     ],
+     "shared_hit": 19,
+     "shared_read": 0,
+     "temp_written": 0,
+     "execution_ms": 2.42
+    },
+    "elapsed_ms": [
+     70.75079999958689,
+     61.33390000104555,
+     64.15430000015476,
+     68.50089999898046,
+     60.10690000039176,
+     59.44439999984752,
+     62.95249999857333,
+     65.34749999991618,
+     68.19589999940945,
+     67.0895000002929
+    ],
+    "rows": 120,
+    "median_ms": 64.75090000003547,
+    "q1_ms": 61.0271500008821,
+    "q3_ms": 68.2721499993022,
+    "min_ms": 59.44439999984752,
+    "max_ms": 70.75079999958689,
+    "write_ms": null,
+    "decision": "faster (IQRs disjoint)"
+   },
+   "brin_I3": {
+    "index_ddl": [
+     "CREATE INDEX r_pr ON processing_runs USING brin (started_at)",
+     "CREATE INDEX r_er ON evaluation_runs USING brin (started_at)"
+    ],
+    "index_bytes": 49152,
+    "build_ms": 80.27919999949518,
+    "result_checksum": "c7e528b1ad7bf2fe14ad54751422c59f",
+    "correct": true,
+    "plan_summary": {
+     "nodes": [
+      "Aggregate",
+      "Sort",
+      "Result",
+      "Append",
+      "Bitmap Heap Scan on evaluation_runs",
+      "Bitmap Index Scan using r_er",
+      "Bitmap Heap Scan on processing_runs",
+      "Bitmap Index Scan using r_pr"
+     ],
+     "shared_hit": 260,
+     "shared_read": 0,
+     "temp_written": 0,
+     "execution_ms": 3.58
+    },
+    "elapsed_ms": [
+     94.86730000026,
+     88.38409999953001,
+     91.21960000084073,
+     89.9282000009407,
+     86.04460000060499,
+     91.35460000106832,
+     89.36150000045018,
+     89.26679999967746,
+     91.80949999972654,
+     93.94629999951576
+    ],
+    "rows": 120,
+    "median_ms": 90.57390000089072,
+    "q1_ms": 89.0461249996406,
+    "q3_ms": 92.34369999967385,
+    "min_ms": 86.04460000060499,
+    "max_ms": 94.86730000026,
+    "write_ms": null,
+    "decision": "faster (IQRs disjoint)"
+   }
+  }
+ },
+ {
+  "run_id": 36,
+  "scenario": "B4",
+  "workload": "W8",
+  "question": "BRIN vs B-tree for time-window aggregation, by physical layout",
+  "profile": "M",
+  "layout": "shuffled",
+  "cold": true,
+  "counts": {
+   "processing_runs": 10000,
+   "evaluation_runs": 100000,
+   "metrics": 1000000,
+   "import_jobs": 100000
+  },
+  "env": {
+   "pg_version": "PostgreSQL 18.4 on x86_64-windows, compiled by msvc-19.44.35227, 64-bit",
+   "settings": {
+    "effective_cache_size": "524288",
+    "jit": "on",
+    "max_parallel_workers_per_gather": "2",
+    "random_page_cost": "4",
+    "shared_buffers": "16384",
+    "TimeZone": "UTC",
+    "track_io_timing": "off",
+    "work_mem": "4096"
+   },
+   "os": "Windows-11-10.0.26200-SP0",
+   "cpu": "AMD64 Family 25 Model 68 Stepping 1, AuthenticAMD",
+   "cpu_count": 16,
+   "python": "3.14.0",
+   "git": "4737acd"
+  },
+  "variants": {
+   "baseline": {
+    "index_ddl": [],
+    "index_bytes": 0,
+    "build_ms": 0.0008000006346264854,
+    "result_checksum": "3fb59aaf7d233c607f64ea3a43c060be",
+    "correct": true,
+    "plan_summary": {
+     "nodes": [
+      "Aggregate",
+      "Sort",
+      "Result",
+      "Append",
+      "Seq Scan on evaluation_runs",
+      "Seq Scan on processing_runs"
+     ],
+     "shared_hit": 1845,
+     "shared_read": 0,
+     "temp_written": 0,
+     "execution_ms": 27.726
+    },
+    "elapsed_ms": [
+     211.66870000160998,
+     223.844399999507,
+     208.0498000013904,
+     201.16649999908987,
+     205.16870000028575,
+     214.45549999953073,
+     219.22500000073342,
+     211.96210000016436,
+     208.65389999926265,
+     209.535699999833
+    ],
+    "rows": 120,
+    "median_ms": 210.6022000007215,
+    "q1_ms": 207.32952500111423,
+    "q3_ms": 215.6478749998314,
+    "min_ms": 201.16649999908987,
+    "max_ms": 223.844399999507,
+    "write_ms": null,
+    "decision": "baseline"
+   },
+   "btree_started_at": {
+    "index_ddl": [
+     "CREATE INDEX b_pr ON processing_runs (started_at)",
+     "CREATE INDEX b_er ON evaluation_runs (started_at)"
+    ],
+    "index_bytes": 2433024,
+    "build_ms": 135.8801999995194,
+    "result_checksum": "3fb59aaf7d233c607f64ea3a43c060be",
+    "correct": true,
+    "plan_summary": {
+     "nodes": [
+      "Aggregate",
+      "Sort",
+      "Result",
+      "Append",
+      "Bitmap Heap Scan on evaluation_runs",
+      "Bitmap Index Scan using b_er",
+      "Bitmap Heap Scan on processing_runs",
+      "Bitmap Index Scan using b_pr"
+     ],
+     "shared_hit": 574,
+     "shared_read": 0,
+     "temp_written": 0,
+     "execution_ms": 2.023
+    },
+    "elapsed_ms": [
+     103.4973000005266,
+     101.71029999946768,
+     104.1066999987379,
+     98.66800000054354,
+     94.93680000014137,
+     91.75599999980477,
+     96.27170000021579,
+     92.4152999996295,
+     107.48830000011367,
+     110.17770000034943
+    ],
+    "rows": 120,
+    "median_ms": 100.18915000000561,
+    "q1_ms": 94.3064250000134,
+    "q3_ms": 104.95209999908184,
+    "min_ms": 91.75599999980477,
+    "max_ms": 110.17770000034943,
+    "write_ms": null,
+    "decision": "faster (IQRs disjoint)"
+   },
+   "brin_I3": {
+    "index_ddl": [
+     "CREATE INDEX r_pr ON processing_runs USING brin (started_at)",
+     "CREATE INDEX r_er ON evaluation_runs USING brin (started_at)"
+    ],
+    "index_bytes": 49152,
+    "build_ms": 109.72860000038054,
+    "result_checksum": "3fb59aaf7d233c607f64ea3a43c060be",
+    "correct": true,
+    "plan_summary": {
+     "nodes": [
+      "Aggregate",
+      "Sort",
+      "Result",
+      "Append",
+      "Seq Scan on evaluation_runs",
+      "Seq Scan on processing_runs"
+     ],
+     "shared_hit": 1845,
+     "shared_read": 0,
+     "temp_written": 0,
+     "execution_ms": 15.823
+    },
+    "elapsed_ms": [
+     368.0777000008675,
+     218.9672000004066,
+     212.99890000045707,
+     235.60829999951238,
+     206.8103000001429,
+     215.94510000068112,
+     214.09959999982675,
+     199.24900000114576,
+     204.86170000003767,
+     243.02759999955015
+    ],
+    "rows": 120,
+    "median_ms": 215.02235000025394,
+    "q1_ms": 206.32315000011658,
+    "q3_ms": 237.46312499952182,
+    "min_ms": 199.24900000114576,
+    "max_ms": 368.0777000008675,
+    "write_ms": null,
+    "decision": "neutral (IQRs overlap)"
+   }
+  }
+ }
+]

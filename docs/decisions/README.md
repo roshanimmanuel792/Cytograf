@@ -17,6 +17,7 @@ D1–D12 were decided and approved together on 2026-10-21. Their context, altern
 | D11 | Alembic with hand-written SQL, psycopg 3 | Accepted | 2026-10-21 |
 | D12 | Separate registry, test and benchmark databases | Accepted | 2026-10-21 |
 | [D13](0013-least-privilege-roles.md) | Reader role; column-level lifecycle UPDATE; writers run as the app role; one pipeline version per code revision | Accepted | 2026-10-27 |
-| [D14](0014-logical-backup-and-verified-restore.md) | Logical backup with `pg_dump -Fc`; restore only into a new database, verified by per-table fingerprints | Accepted | 2026-10-27 |
+| [D14](0014-logical-backup-and-verified-restore.md) | Logical backup with `pg_dump -Fc` plus a roles file; restore only into a new database, verified by per-table fingerprints; drilled on a fresh cluster | Accepted | 2026-10-27 |
 | [D15](0015-keep-on-conflict-registration.md) | Keep `INSERT … ON CONFLICT` registration (B5) | Accepted | 2026-10-27 |
 | [D16](0016-audit-inserts.md) | Statement-level audit of every insert into registry/provenance tables; effective role on every audit row | Accepted | 2026-10-27 |
+| [D17](0017-read-only-http-api.md) | Read-only FastAPI over the named queries, with its own read-only login role | Accepted | 2026-10-27 |

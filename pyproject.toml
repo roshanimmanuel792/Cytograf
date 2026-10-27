@@ -5,13 +5,18 @@ description = "DBMS-first research-data registry (OmniEvidence) with a spatial-t
 requires-python = ">=3.12"
 dependencies = [
     "alembic>=1.13",
+    "fastapi>=0.162.0",
     "pandas>=3.1.0",
     "psycopg[binary]>=3.2",
     "sqlalchemy>=2.0",
+    "uvicorn>=0.54.0",
 ]
 
 [dependency-groups]
-dev = ["pytest>=8"]
+dev = [
+    "httpx>=0.28.1",
+    "pytest>=8",
+]
 ml = [
     "anndata>=0.13.4",
     "scanpy>=1.12.4",

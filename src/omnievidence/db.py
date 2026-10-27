@@ -1,5 +1,7 @@
 """Shared database helpers: connection URLs, named queries, throwaway databases, migrations."""
 import os
+from datetime import date, datetime
+from decimal import Decimal
 from pathlib import Path
 
 import psycopg
@@ -15,6 +17,24 @@ PG_BIN = Path(os.environ.get("PG_BIN", "C:/Program Files/PostgreSQL/18/bin"))
 
 def query(name: str) -> str:
     return (ROOT / "db" / "queries" / f"{name}.sql").read_text()
+
+
+def plain(v):
+    """JSON-friendly value: Decimal -> float, date/time -> ISO text, interval -> seconds."""
+    if isinstance(v, Decimal):
+        return float(v)
+    if isinstance(v, (datetime, date)):
+        return v.isoformat()
+    if hasattr(v, "total_seconds"):
+        return v.total_seconds()
+    return v
+
+
+def rows(con, name=None, sql=None, **params):
+    """Run a named query (or `sql`) and return a list of {column: plain value} dicts."""
+    cur = con.execute(sql or query(name), params or None)
+    cols = [d.name for d in cur.description]
+    return [{c: plain(v) for c, v in zip(cols, r)} for r in cur.fetchall()]
 
 
 def fresh_database(name: str) -> str:

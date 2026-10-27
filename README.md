@@ -13,7 +13,7 @@ OmniEvidence is the primary engineering contribution: relational data design, in
 - Treat GSE301720 as a candidate only until its source metadata, labels, and license are verified.
 
 ## Stack
-PostgreSQL; psycopg 3; Alembic (hand-written SQL); Python; FastAPI (planned); a static Astro + GSAP site (replaced Streamlit); Scanpy/AnnData; Squidpy where useful; scikit-learn; pytest; optional Docker Compose. Consider PostGIS only when a concrete database-side spatial query justifies it.
+PostgreSQL; psycopg 3; Alembic (hand-written SQL); Python; FastAPI (read-only API); a static Astro + GSAP site (replaced Streamlit); Scanpy/AnnData; Squidpy where useful; scikit-learn; pytest; optional Docker Compose. Consider PostGIS only when a concrete database-side spatial query justifies it.
 
 ## DBMS contribution
 1. ER model, data dictionary, functional dependencies, and normalization rationale.
@@ -24,6 +24,12 @@ PostgreSQL; psycopg 3; Alembic (hand-written SQL); Python; FastAPI (planned); a 
 6. Versioned provenance from dataset checksum to processing run, feature set, split, configuration, code revision, and metric.
 7. Repeatable DBMS benchmarks with actual results and trade-offs.
 8. Backup/restore and least-privilege documentation.
+
+## Status and limitations
+The full write-up, using measured results only, is in [`docs/technical-report.md`](docs/technical-report.md). Decisions are in [`docs/decisions/`](docs/decisions/README.md).
+- **Database:** 7 migrations; every invariant is a constraint or trigger; 4 least-privilege roles; insert and status audit; tested backup and a restore drill onto a fresh cluster; B1–B5 benchmarks. CI runs the full test suite on PostgreSQL 18 on every push.
+- **Science: exploratory only.** GSE301720 has 8 patients, and the paper does not state its responder criterion (only an inaccessible supplement does), so no predictive or clinical claim is made. See [`docs/dataset-audit.md`](docs/dataset-audit.md).
+- **Not production-hardened:** trust authentication on localhost with password-less roles; a deployment needs passwords, TLS and network rules.
 
 ## Development setup (Windows, Git Bash)
 Requires PostgreSQL 18 binaries (default `C:\Program Files\PostgreSQL\18\bin`; override with `PG_BIN`) and `uv`.
@@ -40,10 +46,13 @@ curl -fL -C - -o data/raw/GSE301720/GSE301720_RAW.tar https://ftp.ncbi.nlm.nih.g
 curl -fL -o data/raw/GSE301720/GSE301720_series_matrix.txt.gz https://ftp.ncbi.nlm.nih.gov/geo/series/GSE301nnn/GSE301720/matrix/GSE301720_series_matrix.txt.gz
 uv run python -m omnievidence.ingest data/raw/GSE301720 GSE301720 v1-full   # extract, checksum, register (idempotent)
 uv run python -m omnievidence.spatialrx                                      # LOPO evaluations + lineage
-uv run python benchmarks/run.py S M                                          # SYNTHETIC index benchmarks (~10 min)
+uv run python benchmarks/run.py S M L                                        # SYNTHETIC index benchmarks, warm (L: ~1 h, ~6 GB)
+uv run python benchmarks/run.py --cold M                                     # same at M, PG-cold/OS-warm (restarts the cluster)
 uv run python benchmarks/b5_concurrency.py                                   # SYNTHETIC concurrency benchmark B5 (~1 min)
 uv run python -m omnievidence.backup dump backups/omnievidence.dump          # logical backup (pg_dump -Fc; backups/ is Git-ignored)
 uv run python -m omnievidence.backup restore backups/omnievidence.dump omnievidence_restore   # into a NEW db, then fingerprint-verify
+db/restore_drill.sh                                                         # disaster-recovery drill on a brand-new throwaway cluster
+uv run uvicorn omnievidence.api:app                                         # read-only REST API, http://127.0.0.1:8000/docs
 uv run python -m omnievidence.export_site                                   # registry -> site/src/data/*.json + tissue WebP
 uv run python -m omnievidence.console                                       # live SQL console + table/audit visualizer, http://127.0.0.1:8765
 cd site && npm install && npm run dev                                       # http://localhost:4321 (npm run build -> site/dist)
@@ -70,7 +79,7 @@ The cluster is independent of any PostgreSQL Windows service. Connection setting
 │   └── decisions/
 ├── db/migrations/
 ├── db/queries/
-├── src/omnievidence/            # db helpers, ingest, spatialrx, export_site, backup, console
+├── src/omnievidence/            # db helpers, ingest, spatialrx, export_site, backup, console, api
 ├── site/                        # Astro + GSAP website (content in site/src/data, generated)
 ├── tests/{unit,integration,db,scientific}/
 ├── benchmarks/{scenarios,results,reports}/

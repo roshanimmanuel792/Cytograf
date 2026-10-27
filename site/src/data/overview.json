@@ -9,14 +9,14 @@
  "evaluation_runs": 3,
  "metrics": 38,
  "audit_events": 15,
- "benchmark_measurements": 8660,
+ "benchmark_measurements": 9640,
  "tables": 27,
- "tests": 80,
+ "tests": 92,
  "manifest": {
   "dataset_version_id": 1,
   "manifest_matches": true,
   "n_files": 74,
   "total_bytes": 855006292.0
  },
- "exported_at": "2026-10-27T19:14"
+ "exported_at": "2026-10-28T00:40"
 }

@@ -6,6 +6,7 @@ Status (2026-10-27): **Q1–Q13 and Q18 implemented** in `db/queries/`, with exp
 - **SQL source:** each query below is a `PREPARE`d (parameterized) statement in `docs/design-validation/03_queries.sql`. It moves to `db/queries/<id>.sql` in Slice A/B.
 - **Expected results:** taken from the actual output of that file against the validation fixture (`docs/design-validation/run_output.txt`). The fixture combines real GSE301720 metadata (registry, 8 subjects, labels, spot counts, 25 real file checksums) with **SYNTHETIC** provenance rows. Their metric values (0.5 / 0.6 / 0.7) are placeholders, not results.
 - **Plan references:** none yet. Plans are only meaningful at benchmark scale (`docs/benchmark-protocol.md`).
+- **HTTP API (D17):** 15 queries are served read-only by `src/omnievidence/api.py`, one endpoint each: Q1b, Q2, Q3, Q4, Q6, Q7, Q8, Q9, Q11, Q13, Q14, Q15, Q16, Q17, Q18. Not exposed: Q1 (a write), Q5, Q10 and Q12 (used by tests and the site only).
 - **Session settings:** queries assume `SET TIME ZONE 'UTC'`. Time-dependent queries take `as_of` / bucket origin as **parameters**, never `now()`, so tests stay deterministic.
 
 ## 1. End-to-end experiment lineage (Q3, W3)

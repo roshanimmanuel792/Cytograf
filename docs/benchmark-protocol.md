@@ -1,6 +1,6 @@
 # DBMS Benchmark Protocol
 
-## Benchmark plan (proposed, 2026-10-21; B1–B4 run 2026-10-24, B5 run 2026-10-27; see `benchmarks/reports/`)
+## Benchmark plan (proposed, 2026-10-21; B1–B4 run 2026-10-24 at S/M; B5, PG-cold M and L run 2026-10-27; see `benchmarks/reports/`)
 No timing, speedup or plan shape below is a result. Each item is a **hypothesis with a pre-stated decision rule**. Results go into the per-run report template further down, and into the `benchmark_*` tables.
 
 ### Environment and isolation
@@ -23,13 +23,14 @@ No timing, speedup or plan shape below is a result. Each item is a **hypothesis 
   | M | 10² | 10⁴ | 2·10⁴ | 4·10⁴ | 10⁵ | 10⁶ | 10⁵ (1%) |
   | L | 10³ | 10⁵ | 2·10⁵ | 4·10⁵ | 10⁶ | 10⁷ | 10⁶ (0.1%) |
 
-  L is run only if the M results and disk space (to be measured) allow it on the 15 GB RAM laptop.
+  L is run only if the M results and disk space (to be measured) allow it on the 15 GB RAM laptop. *Run 2026-10-27: about 2.5 GB per layout, 10–11 min to generate; results in `benchmarks/reports/2026-10-27-L-and-cold.md`.*
+- **Baseline guard (added 2026-10-27):** benchmark databases are migrated to head and then have the 0003-adopted indexes dropped; `run.py` refuses to measure if any non-unique index remains on the benchmarked tables. Without the guard, a migration that adopts an index silently turns every later baseline into a variant.
 - `VACUUM (ANALYZE)` after every load, before any measurement.
 
 ### Measurement protocol (all scenarios)
 1. **Correctness first:** the md5 of the ordered result set must be identical for baseline and variant (`benchmark_plans.result_checksum`). A mismatch voids the run.
 2. **Plan capture:** one `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)` per variant, executed separately from the timed runs, because ANALYZE instrumentation adds overhead.
-3. **Timing:** client-side wall clock (`time.perf_counter` around execute + fetch-all) over the same parameterized statement. Warm protocol: 3 discarded warm-ups, then 20 timed repetitions. PG-cold protocol: restart the benchmark cluster before each of 10 repetitions. Windows' OS file cache cannot be dropped, so these runs are labelled "PG-cold / OS-warm", never "cold".
+3. **Timing:** client-side wall clock (`time.perf_counter` around execute + fetch-all) over the same parameterized statement. Warm protocol: 3 discarded warm-ups, then 20 timed repetitions. PG-cold protocol: restart the benchmark cluster before each of 10 repetitions (`run.py --cold`; it restarts the dev cluster through `db/cluster.sh`). Windows' OS file cache cannot be dropped, so these runs are labelled "PG-cold / OS-warm", never "cold".
 4. **Parameters:** a fixed, seeded list of parameter values, the same for every variant. This avoids rewarding a variant for one lucky key.
 5. **Report:** median, IQR, min, max and n for every variant; rows returned; shared hit/read blocks; temp I/O; and the plan node types. Never only the best timing.
 6. **Write/storage cost** for index variants: `pg_relation_size` of each index; build time; and a timed bulk insert of 10⁵ rows into the indexed table with and without the index (same protocol).
