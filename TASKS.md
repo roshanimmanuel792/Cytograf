@@ -102,7 +102,7 @@ Mark `[x]` only after implementation and verification; use `[~]` for active work
 ## M9 — release
 - [x] Backup/restore procedure and test on disposable DB. (`omnievidence.backup`, D14; live registry verified: 28/28 table fingerprints match; `tests/db/test_backup.py`)
 - [x] Review least privilege and secrets. (migration 0004, D13: reader role, column-level lifecycle UPDATE, writers run as app role; found and fixed a latent pipeline-version overwrite; 0005: console login role after a proven `RESET ROLE` escape. No secrets in the repo: trust auth on localhost only)
-- [~] Lint/tests/CI where practical. (`.github/workflows/ci.yml`: fresh PostgreSQL 18, migrations, full suite; tick when green on GitHub)
+- [x] Lint/tests/CI where practical. (`.github/workflows/ci.yml`: fresh PostgreSQL 18, migrations, full suite; green on GitHub 2026-10-27, 80 passed)
 - [ ] Clean setup verified from README.
 - [ ] Finalize ER/data dictionary/SQL catalogue/benchmark protocol.
 - [ ] Write technical report using measured results only.
