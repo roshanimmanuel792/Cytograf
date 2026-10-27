@@ -109,7 +109,11 @@ def test_q10_ops_series(conn):
 
 
 def test_q12_audit_rollup_written_by_trigger(conn):
-    assert conn.execute(query("q12_audit_rollup")).fetchall() == [
+    rows = conn.execute(query("q12_audit_rollup")).fetchall()
+    # insert counts also include rows other tests commit to the shared test DB, so only their presence is asserted
+    assert {"subjects", "dataset_files", "split_assignments", "artifacts", "feature_sets", "metrics"} <= {
+        t for t, action, _ in rows if action == "insert"}
+    assert [r for r in rows if r[1].startswith("status:")] == [
         ("evaluation_runs", "status:pending", 2), ("evaluation_runs", "status:running", 2), ("evaluation_runs", "status:succeeded", 2),
         ("import_jobs", "status:pending", 1), ("import_jobs", "status:running", 1), ("import_jobs", "status:succeeded", 1),
         ("processing_runs", "status:pending", 1), ("processing_runs", "status:running", 1), ("processing_runs", "status:succeeded", 1)]
@@ -118,3 +122,17 @@ def test_q12_audit_rollup_written_by_trigger(conn):
 def test_q13_split_coverage(conn):
     assert conn.execute(query("q13_split_coverage"), {"split_id": 1}).fetchone() == (
         1, "leave_one_subject_out", 8, 8, 8, 8, True)
+
+
+def test_q18_reproducibility_manifest(conn):
+    _, m, sha = conn.execute(query("q18_reproducibility_manifest"), {"evaluation_run_id": 1}).fetchone()
+    assert m["dataset"]["accession"] == "GSE301720" and m["feature_set"]["family"] == "expression"
+    folds = m["split"]["folds"]
+    assert len(folds) == 8
+    tested = [k for f in folds.values() for k in f["test"]]
+    assert sorted(tested) == sorted(set(tested)) and len(tested) == 8  # LOSO: every subject held out exactly once
+    assert all(not set(f["test"]) & set(f["train"]) for f in folds.values())
+    # the hash covers inputs only: stable on re-query, and differs for run 2 (other feature set)
+    assert conn.execute(query("q18_reproducibility_manifest"), {"evaluation_run_id": 1}).fetchone()[2] == sha
+    assert conn.execute(query("q18_reproducibility_manifest"), {"evaluation_run_id": 2}).fetchone()[2] != sha
+    assert conn.execute(query("q18_reproducibility_manifest"), {"evaluation_run_id": 999}).fetchone() is None

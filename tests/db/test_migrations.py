@@ -22,7 +22,7 @@ def schema_objects(url):
 def test_upgrade_from_empty_downgrade_and_reupgrade():
     url = fresh_database("omnievidence_test_migrations")
     migrate(url)
-    assert schema_objects(url) == (TABLES, {"audit_status", "enforce_status_transition"})
+    assert schema_objects(url) == (TABLES, {"audit_insert", "audit_status", "enforce_status_transition"})
     migrate(url, "downgrade", "base")
     assert schema_objects(url) == (set(), set())
     migrate(url)  # downgrade left nothing behind that blocks a clean re-run

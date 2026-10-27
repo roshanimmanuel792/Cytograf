@@ -10,6 +10,7 @@ SELECT l.scenario, l.workload_id, l.question, l.scale_profile, l.benchmark_run_i
        (v.value ->> 'median_ms')::float8 AS median_ms, (v.value ->> 'q1_ms')::float8 AS q1_ms,
        (v.value ->> 'q3_ms')::float8 AS q3_ms, (v.value ->> 'index_bytes')::bigint AS index_bytes,
        v.value ->> 'decision' AS decision, v.value -> 'plan_summary' -> 'nodes' AS plan_nodes,
+       (v.value ->> 'recovered')::int AS recovered, (v.value ->> 'registrations')::int AS registrations,  -- B5 only
        (SELECT count(*) FROM benchmark_measurements m WHERE m.benchmark_run_id = l.benchmark_run_id AND m.variant = v.key) AS reps
 FROM latest l CROSS JOIN LATERAL jsonb_each(l.environment -> 'variants') v
 ORDER BY l.scenario, l.scale_profile, (v.key <> 'baseline'), v.key

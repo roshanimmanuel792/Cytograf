@@ -30,6 +30,8 @@
    "Seq Scan on artifacts",
    "Seq Scan on evaluation_runs"
   ],
+  "recovered": null,
+  "registrations": null,
   "reps": 20
  },
  {
@@ -62,6 +64,8 @@
    "Bitmap Index Scan using i1c",
    "Seq Scan on artifacts"
   ],
+  "recovered": null,
+  "registrations": null,
   "reps": 20
  },
  {
@@ -94,6 +98,8 @@
    "Seq Scan on artifacts",
    "Seq Scan on evaluation_runs"
   ],
+  "recovered": null,
+  "registrations": null,
   "reps": 20
  },
  {
@@ -125,6 +131,8 @@
    "Seq Scan on processing_runs",
    "Seq Scan on artifacts"
   ],
+  "recovered": null,
+  "registrations": null,
   "reps": 20
  },
  {
@@ -160,6 +168,8 @@
    "Index Scan on evaluation_runs using evaluation_runs_pkey",
    "Index Scan on metrics using metrics_pkey"
   ],
+  "recovered": null,
+  "registrations": null,
   "reps": 20
  },
  {
@@ -195,6 +205,8 @@
    "Index Scan on evaluation_runs using evaluation_runs_pkey",
    "Index Scan on metrics using metrics_pkey"
   ],
+  "recovered": null,
+  "registrations": null,
   "reps": 20
  },
  {
@@ -230,6 +242,8 @@
    "Index Scan on evaluation_runs using evaluation_runs_pkey",
    "Index Scan on metrics using metrics_pkey"
   ],
+  "recovered": null,
+  "registrations": null,
   "reps": 20
  },
  {
@@ -265,6 +279,8 @@
    "Index Scan on evaluation_runs using evaluation_runs_pkey",
    "Index Scan on metrics using metrics_pkey"
   ],
+  "recovered": null,
+  "registrations": null,
   "reps": 20
  },
  {
@@ -283,6 +299,8 @@
    "Sort",
    "Seq Scan on import_jobs"
   ],
+  "recovered": null,
+  "registrations": null,
   "reps": 20
  },
  {
@@ -301,6 +319,8 @@
    "Sort",
    "Index Scan on import_jobs using i_full"
   ],
+  "recovered": null,
+  "registrations": null,
   "reps": 20
  },
  {
@@ -319,6 +339,8 @@
    "Sort",
    "Index Scan on import_jobs using i2"
   ],
+  "recovered": null,
+  "registrations": null,
   "reps": 20
  },
  {
@@ -337,6 +359,8 @@
    "Sort",
    "Seq Scan on import_jobs"
   ],
+  "recovered": null,
+  "registrations": null,
   "reps": 20
  },
  {
@@ -355,6 +379,8 @@
    "Sort",
    "Index Scan on import_jobs using i_full"
   ],
+  "recovered": null,
+  "registrations": null,
   "reps": 20
  },
  {
@@ -373,6 +399,8 @@
    "Sort",
    "Index Scan on import_jobs using i2"
   ],
+  "recovered": null,
+  "registrations": null,
   "reps": 20
  },
  {
@@ -395,6 +423,8 @@
    "Seq Scan on evaluation_runs",
    "Seq Scan on processing_runs"
   ],
+  "recovered": null,
+  "registrations": null,
   "reps": 20
  },
  {
@@ -419,6 +449,8 @@
    "Bitmap Heap Scan on processing_runs",
    "Bitmap Index Scan using r_pr"
   ],
+  "recovered": null,
+  "registrations": null,
   "reps": 20
  },
  {
@@ -441,6 +473,8 @@
    "Index Scan on evaluation_runs using b_er",
    "Index Scan on processing_runs using b_pr"
   ],
+  "recovered": null,
+  "registrations": null,
   "reps": 20
  },
  {
@@ -463,6 +497,8 @@
    "Seq Scan on evaluation_runs",
    "Seq Scan on processing_runs"
   ],
+  "recovered": null,
+  "registrations": null,
   "reps": 20
  },
  {
@@ -485,6 +521,8 @@
    "Seq Scan on evaluation_runs",
    "Seq Scan on processing_runs"
   ],
+  "recovered": null,
+  "registrations": null,
   "reps": 20
  },
  {
@@ -509,6 +547,8 @@
    "Bitmap Heap Scan on processing_runs",
    "Bitmap Index Scan using b_pr"
   ],
+  "recovered": null,
+  "registrations": null,
   "reps": 20
  },
  {
@@ -531,6 +571,8 @@
    "Seq Scan on evaluation_runs",
    "Seq Scan on processing_runs"
   ],
+  "recovered": null,
+  "registrations": null,
   "reps": 20
  },
  {
@@ -553,6 +595,8 @@
    "Seq Scan on evaluation_runs",
    "Seq Scan on processing_runs"
   ],
+  "recovered": null,
+  "registrations": null,
   "reps": 20
  },
  {
@@ -575,6 +619,8 @@
    "Index Scan on evaluation_runs using b_er",
    "Seq Scan on processing_runs"
   ],
+  "recovered": null,
+  "registrations": null,
   "reps": 20
  },
  {
@@ -597,6 +643,8 @@
    "Seq Scan on evaluation_runs",
    "Seq Scan on processing_runs"
   ],
+  "recovered": null,
+  "registrations": null,
   "reps": 20
  },
  {
@@ -619,6 +667,8 @@
    "Seq Scan on evaluation_runs",
    "Seq Scan on processing_runs"
   ],
+  "recovered": null,
+  "registrations": null,
   "reps": 20
  },
  {
@@ -641,6 +691,144 @@
    "Seq Scan on evaluation_runs",
    "Seq Scan on processing_runs"
   ],
+  "recovered": null,
+  "registrations": null,
   "reps": 20
+ },
+ {
+  "scenario": "B5",
+  "workload_id": "W1/W10",
+  "question": "Naive SELECT-then-INSERT vs INSERT ... ON CONFLICT for concurrent idempotent registration",
+  "scale_profile": "sessions=16",
+  "benchmark_run_id": 17,
+  "variant": "baseline",
+  "median_ms": 11.26754999950208,
+  "q1_ms": 10.953549999612733,
+  "q3_ms": 11.725125000793923,
+  "index_bytes": null,
+  "decision": "baseline",
+  "plan_nodes": null,
+  "recovered": 14530,
+  "registrations": 16000,
+  "reps": 1000
+ },
+ {
+  "scenario": "B5",
+  "workload_id": "W1/W10",
+  "question": "Naive SELECT-then-INSERT vs INSERT ... ON CONFLICT for concurrent idempotent registration",
+  "scale_profile": "sessions=16",
+  "benchmark_run_id": 17,
+  "variant": "on_conflict",
+  "median_ms": 10.996599999089085,
+  "q1_ms": 10.318225000446546,
+  "q3_ms": 11.961924999468465,
+  "index_bytes": null,
+  "decision": "neutral (IQRs overlap)",
+  "plan_nodes": null,
+  "recovered": 9722,
+  "registrations": 16000,
+  "reps": 1000
+ },
+ {
+  "scenario": "B5",
+  "workload_id": "W1/W10",
+  "question": "Naive SELECT-then-INSERT vs INSERT ... ON CONFLICT for concurrent idempotent registration",
+  "scale_profile": "sessions=2",
+  "benchmark_run_id": 14,
+  "variant": "baseline",
+  "median_ms": 1.9013500004803063,
+  "q1_ms": 1.7904750011439319,
+  "q3_ms": 2.054950000001554,
+  "index_bytes": null,
+  "decision": "baseline",
+  "plan_nodes": null,
+  "recovered": 1000,
+  "registrations": 2000,
+  "reps": 1000
+ },
+ {
+  "scenario": "B5",
+  "workload_id": "W1/W10",
+  "question": "Naive SELECT-then-INSERT vs INSERT ... ON CONFLICT for concurrent idempotent registration",
+  "scale_profile": "sessions=2",
+  "benchmark_run_id": 14,
+  "variant": "on_conflict",
+  "median_ms": 1.7586999993000063,
+  "q1_ms": 1.624050000373245,
+  "q3_ms": 1.8903000004684145,
+  "index_bytes": null,
+  "decision": "neutral (IQRs overlap)",
+  "plan_nodes": null,
+  "recovered": 1000,
+  "registrations": 2000,
+  "reps": 1000
+ },
+ {
+  "scenario": "B5",
+  "workload_id": "W1/W10",
+  "question": "Naive SELECT-then-INSERT vs INSERT ... ON CONFLICT for concurrent idempotent registration",
+  "scale_profile": "sessions=4",
+  "benchmark_run_id": 15,
+  "variant": "baseline",
+  "median_ms": 3.1979000004866975,
+  "q1_ms": 3.00257499975487,
+  "q3_ms": 3.45917500089854,
+  "index_bytes": null,
+  "decision": "baseline",
+  "plan_nodes": null,
+  "recovered": 2993,
+  "registrations": 4000,
+  "reps": 1000
+ },
+ {
+  "scenario": "B5",
+  "workload_id": "W1/W10",
+  "question": "Naive SELECT-then-INSERT vs INSERT ... ON CONFLICT for concurrent idempotent registration",
+  "scale_profile": "sessions=4",
+  "benchmark_run_id": 15,
+  "variant": "on_conflict",
+  "median_ms": 3.1803999991097953,
+  "q1_ms": 2.9808750000483997,
+  "q3_ms": 3.410000000258151,
+  "index_bytes": null,
+  "decision": "neutral (IQRs overlap)",
+  "plan_nodes": null,
+  "recovered": 2841,
+  "registrations": 4000,
+  "reps": 1000
+ },
+ {
+  "scenario": "B5",
+  "workload_id": "W1/W10",
+  "question": "Naive SELECT-then-INSERT vs INSERT ... ON CONFLICT for concurrent idempotent registration",
+  "scale_profile": "sessions=8",
+  "benchmark_run_id": 16,
+  "variant": "baseline",
+  "median_ms": 7.471349999832455,
+  "q1_ms": 6.790700000237848,
+  "q3_ms": 7.982525000443275,
+  "index_bytes": null,
+  "decision": "baseline",
+  "plan_nodes": null,
+  "recovered": 6918,
+  "registrations": 8000,
+  "reps": 1000
+ },
+ {
+  "scenario": "B5",
+  "workload_id": "W1/W10",
+  "question": "Naive SELECT-then-INSERT vs INSERT ... ON CONFLICT for concurrent idempotent registration",
+  "scale_profile": "sessions=8",
+  "benchmark_run_id": 16,
+  "variant": "on_conflict",
+  "median_ms": 5.1833999996233615,
+  "q1_ms": 4.922024999814312,
+  "q3_ms": 5.507049999778246,
+  "index_bytes": null,
+  "decision": "faster (IQRs disjoint)",
+  "plan_nodes": null,
+  "recovered": 5682,
+  "registrations": 8000,
+  "reps": 1000
  }
 ]

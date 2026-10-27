@@ -2,7 +2,7 @@
 
 For each query, include its question, SQL file, expected fixture result, correctness test, relevant indexes, and measured plan when applicable.
 
-Status (2026-10-24): **Q1–Q13 implemented** in `db/queries/`, with expected-result tests in `tests/db/test_queries.py` (Q1, Q1b, Q2, Q5, Q6, Q9, Q11) and `tests/db/test_provenance.py` (Q3, Q4, Q7, Q8, Q10, Q12, Q13). Q14–Q16 serve the dashboard. Measured plans for Q3, Q4, Q8 and Q10 are in `benchmark_plans` (B1–B4).
+Status (2026-10-27): **Q1–Q13 and Q18 implemented** in `db/queries/`, with expected-result tests in `tests/db/test_queries.py` (Q1, Q1b, Q2, Q5, Q6, Q9, Q11) and `tests/db/test_provenance.py` (Q3, Q4, Q7, Q8, Q10, Q12, Q13, Q18). Q14–Q17 serve the site. Measured plans for Q1, Q3, Q4, Q8 and Q10 are in `benchmark_plans` (B1–B5).
 - **SQL source:** each query below is a `PREPARE`d (parameterized) statement in `docs/design-validation/03_queries.sql`. It moves to `db/queries/<id>.sql` in Slice A/B.
 - **Expected results:** taken from the actual output of that file against the validation fixture (`docs/design-validation/run_output.txt`). The fixture combines real GSE301720 metadata (registry, 8 subjects, labels, spot counts, 25 real file checksums) with **SYNTHETIC** provenance rows. Their metric values (0.5 / 0.6 / 0.7) are placeholders, not results.
 - **Plan references:** none yet. Plans are only meaningful at benchmark scale (`docs/benchmark-protocol.md`).
@@ -77,7 +77,7 @@ Status (2026-10-24): **Q1–Q13 implemented** in `db/queries/`, with expected-re
 
 ## 7. Audit queries (Q11, Q12, W14)
 - Q11 `audit_history(table, id)`: state history with `lag(event_time) OVER (ORDER BY audit_event_id)` for time since the previous event. Expected for import job 3: `status:pending → status:running (from pending) → status:failed (from running)`.
-- Q12: transitions per table × target state. Expected: import_jobs pending 3 / running 3 / succeeded 1 / failed 1; processing_runs 1/1/1; evaluation_runs 2/2/2. These rows were written by the trigger, not by the app.
+- Q12: audit events per table × action. Expected status rows: import_jobs pending 3 / running 3 / succeeded 1 / failed 1; processing_runs 1/1/1; evaluation_runs 2/2/2. Since 0006 there is also one `insert` row per INSERT statement into each audited table (the test asserts their presence, not their counts, because other tests commit rows to the shared test DB). All rows were written by triggers, not by the app.
 
 ## 8. Split leakage check (Q13)
 - Per-fold train/test counts and fold coverage. Expected: each fold has 1 test + 7 train subjects; `folds_present = n_folds = 8`; `subjects_tested = 8`. This is the test-time check for the two invariants that constraints don't cover (`fold < n_folds`, each subject tested exactly once).
@@ -92,3 +92,10 @@ Status (2026-10-24): **Q1–Q13 implemented** in `db/queries/`, with expected-re
 - **Q14 `q14_registry_overview` (W12):** headline counts as scalar subqueries. A plain query: no materialized view, because no latency target has been failed (B7 not triggered).
 - **Q15 `q15_benchmark_summary` (W9):** the latest run per (scenario, profile/layout) via `DISTINCT ON`, with the per-variant summary unpacked through `CROSS JOIN LATERAL jsonb_each`, and a correlated count of the raw repetitions in `benchmark_measurements`.
 - **Q16 `q16_experiment_metrics` (W5):** every metric of one experiment with its feature family and model. A `LEFT JOIN` to `split_assignments` on `(split, fold, partition = 'test')` maps each per-fold metric to its held-out patient; aggregate rows (`fold IS NULL`) have no patient.
+- **Q15** also returns `recovered` and `registrations`, which only B5 fills (concurrency recovery counts).
+
+## 10. Reproducibility manifest (Q18, W3)
+- Question: what exactly must be fixed to re-run this evaluation, as one document whose hash identifies the recipe?
+- SQL file: `db/queries/q18_reproducibility_manifest.sql`. It is the forward lineage of Q3 plus the split's fold membership, assembled with `jsonb_build_object`, nested `jsonb_object_agg` (fold → partition → sorted subject keys) and `sha256(convert_to(manifest::text, 'UTF8'))`.
+- **Natural keys only** (accession, version label, checksums, subject keys, config hashes), never surrogate ids. Outputs (metrics) and timestamps are excluded. So two runs with the same recipe get the same `manifest_sha256`, and the hash is identical in any database with the same provenance.
+- Expected result (fixture): run 1 → GSE301720, expression feature set, 8 folds, each subject in `test` exactly once and never in `train` and `test` in the same fold. The hash is stable on re-query and differs for run 2 (other feature set); an unknown id returns 0 rows. Tests: `test_q18_reproducibility_manifest`, and `test_manifests_identical_after_restore` (same hashes after dump/restore).

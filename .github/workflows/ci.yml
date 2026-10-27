@@ -1,0 +1,42 @@
+# Every push and PR: build a fresh PostgreSQL 18 database from migrations 0001..head and run the whole test suite
+# (constraints, privileges, concurrency, backup/restore, queries, ingest, console, scientific helpers).
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: postgres
+          # Same as the local cluster: C collation (expected results depend on text order), UTC, trust auth on the
+          # job's private network (the console tests log in as the password-less omnievidence_console role).
+          POSTGRES_INITDB_ARGS: --locale=C --encoding=UTF8
+          POSTGRES_HOST_AUTH_METHOD: trust
+          TZ: UTC
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      DATABASE_URL: postgresql://postgres@localhost:5432/postgres
+      TEST_ADMIN_URL: postgresql://postgres@localhost:5432/postgres
+      PG_BIN: /usr/lib/postgresql/18/bin   # pg_dump/pg_restore must not be older than the server (backup tests)
+    steps:
+      - uses: actions/checkout@v4
+      - name: PostgreSQL 18 client tools
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -yq postgresql-client-18
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked
+      - run: uv run pytest -q

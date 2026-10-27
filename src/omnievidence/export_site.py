@@ -86,7 +86,7 @@ def spot_maps():
 def main():
     DATA.mkdir(parents=True, exist_ok=True)
     with psycopg.connect(DATABASE_URL) as con:
-        con.execute("SET ROLE omnievidence_app")
+        con.execute("SET ROLE omnievidence_reader")  # read-only role (migration 0004)
         v = con.execute("SELECT max(dataset_version_id) FROM dataset_versions JOIN datasets USING (dataset_id) "
                         "WHERE accession = 'GSE301720'").fetchone()[0]
         samples = rows(con, sql="SELECT sa.sample_key, sa.source_accession, sa.tissue_site, sl.value AS response, "

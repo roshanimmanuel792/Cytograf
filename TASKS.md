@@ -18,7 +18,7 @@ Mark `[x]` only after implementation and verification; use `[~]` for active work
 - [x] Intentional denormalization and reconciliation policy. (composite-FK `dataset_version_id`; design review D2; approved)
 - [x] Lifecycle, state machine, and FK delete/update rules. (design review D4, §4; approved; import_jobs part implemented in 0001)
 - [x] Map 8+ representative SQL queries to tables/indexes. (`docs/sql-catalogue.md`; approved)
-- [ ] Record major decisions as ADRs. (decisions D1–D12 listed in `docs/design-review.md`; ADRs written after approval)
+- [x] Record major decisions as ADRs. (`docs/decisions/`: index of D1–D12 from the design review, plus D13 least privilege, D14 backup, D15 B5 outcome; 2026-10-27)
 
 ## M2 — schema and migrations
 - [x] Configure PostgreSQL and migrations. (project-local cluster `db/cluster.sh`, port 55433; Alembic with hand-written SQL)
@@ -36,7 +36,7 @@ Mark `[x]` only after implementation and verification; use `[~]` for active work
 - [x] Duplicate-registration test. (Q1 at SQL level; the registration service itself is still open)
 - [x] Injected failure/rollback test. (SQL level)
 - [x] Concurrent duplicate-registration test. (2 and 8 sessions, `tests/db/test_concurrency.py`)
-- [x] Audit events. (SECURITY DEFINER trigger on all 3 run/job tables; Q11/Q12 tested)
+- [x] Audit events. (SECURITY DEFINER trigger on all 3 run/job tables; Q11/Q12 tested; 0006/D16: statement-level audit of every insert into 19 registry/provenance tables, with the effective role)
 - [x] Ensure long-running analysis does not hold a DB transaction open. (hashing/parsing/ML run before any transaction; each registration is one short transaction)
 
 ## M4 — provenance and experiments
@@ -48,7 +48,7 @@ Mark `[x]` only after implementation and verification; use `[~]` for active work
 - [x] Evaluation runs and typed metrics. (per-fold + aggregate with CI and n_subjects)
 - [x] End-to-end lineage query. (Q3, dashboard Provenance page)
 - [x] Missing/inconsistent lineage test. (composite-FK and RESTRICT tests in test_provenance.py; Q3 unknown-metric test)
-- [ ] Experiment reproducibility manifest.
+- [x] Experiment reproducibility manifest. (Q18: natural-key JSON + sha256 per evaluation run; identical after dump/restore; 2026-10-27)
 
 ## M5 — advanced SQL
 - [x] Multi-table lineage query. (Q3, Q4)
@@ -66,7 +66,7 @@ Mark `[x]` only after implementation and verification; use `[~]` for active work
 - [x] Baseline `EXPLAIN (ANALYZE, BUFFERS)` output. (one JSON plan per variant in `benchmark_plans`)
 - [x] Lineage join benchmark across scales. (B1/B2 at S and M)
 - [x] Lookup before/after justified index. (B3, B4)
-- [~] Transaction/concurrency benchmark. (correctness test with 2/8 sessions; timed B5 not run)
+- [x] Transaction/concurrency benchmark. (B5, 2026-10-27: 2/4/8/16 sessions × 1,000 colliding rounds; `benchmarks/reports/2026-10-27-b5-concurrency.md`)
 - [x] Optional view/materialized-view comparison if justified. (not justified; B7 skipped)
 - [x] Persist environment, scale, repetitions, timings, rows, and plan references. (benchmark_* tables: 660 timed measurements in 13 runs, incl. B1–B3 of a first S run that aborted at B4 and was rerun)
 - [x] Export raw results. (`benchmarks/results/*.json`)
@@ -96,15 +96,16 @@ Mark `[x]` only after implementation and verification; use `[~]` for active work
 - [x] Provenance explorer. (site `/lineage`)
 - [x] Experiment comparison view. (site `/science`: slope chart, spatial maps)
 - [x] Benchmark/query-plan view. (site `/benchmarks`: IQR charts, plan diffs)
+- [x] Live SQL console and table/audit visualizer. (`omnievidence.console`, launched by `OmniEvidence.exe`; reader/app roles only via `omnievidence_console`; 5 tests; 2026-10-27)
 - [~] Error, empty, and loading states. (static site built from exported data; spot maps load lazily; no empty-state for an unexported registry yet)
 
 ## M9 — release
-- [ ] Backup/restore procedure and test on disposable DB.
-- [ ] Review least privilege and secrets.
-- [ ] Lint/tests/CI where practical.
+- [x] Backup/restore procedure and test on disposable DB. (`omnievidence.backup`, D14; live registry verified: 28/28 table fingerprints match; `tests/db/test_backup.py`)
+- [x] Review least privilege and secrets. (migration 0004, D13: reader role, column-level lifecycle UPDATE, writers run as app role; found and fixed a latent pipeline-version overwrite; 0005: console login role after a proven `RESET ROLE` escape. No secrets in the repo: trust auth on localhost only)
+- [~] Lint/tests/CI where practical. (`.github/workflows/ci.yml`: fresh PostgreSQL 18, migrations, full suite; tick when green on GitHub)
 - [ ] Clean setup verified from README.
 - [ ] Finalize ER/data dictionary/SQL catalogue/benchmark protocol.
 - [ ] Write technical report using measured results only.
 - [ ] Update README with exact commands and limitations.
 
-**Next action:** M2 Slice B (provenance + experiment tables, migration 0002). ML scope proposal in `docs/design-review.md` §9 awaits a decision.
+**Next action:** FastAPI read endpoints over the named queries as `omnievidence_reader` (M8); PG-cold and L-profile benchmarks; CI.

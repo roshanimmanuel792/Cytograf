@@ -8,7 +8,7 @@
    "n_unique": 2,
    "n_check": 2,
    "n_indexes": 3,
-   "n_triggers": 0
+   "n_triggers": 1
   },
   {
    "table_name": "audit_events",
@@ -16,13 +16,13 @@
    "n_pk": 1,
    "n_fk": 0,
    "n_unique": 0,
-   "n_check": 0,
+   "n_check": 1,
    "n_indexes": 1,
    "n_triggers": 0
   },
   {
    "table_name": "benchmark_measurements",
-   "n_rows": 660,
+   "n_rows": 8660,
    "n_pk": 1,
    "n_fk": 1,
    "n_unique": 0,
@@ -32,7 +32,7 @@
   },
   {
    "table_name": "benchmark_plans",
-   "n_rows": 33,
+   "n_rows": 41,
    "n_pk": 1,
    "n_fk": 1,
    "n_unique": 0,
@@ -42,7 +42,7 @@
   },
   {
    "table_name": "benchmark_runs",
-   "n_rows": 13,
+   "n_rows": 17,
    "n_pk": 1,
    "n_fk": 1,
    "n_unique": 0,
@@ -52,7 +52,7 @@
   },
   {
    "table_name": "benchmark_scenarios",
-   "n_rows": 4,
+   "n_rows": 5,
    "n_pk": 1,
    "n_fk": 0,
    "n_unique": 1,
@@ -68,7 +68,7 @@
    "n_unique": 1,
    "n_check": 0,
    "n_indexes": 2,
-   "n_triggers": 0
+   "n_triggers": 1
   },
   {
    "table_name": "dataset_files",
@@ -78,7 +78,7 @@
    "n_unique": 1,
    "n_check": 4,
    "n_indexes": 2,
-   "n_triggers": 0
+   "n_triggers": 1
   },
   {
    "table_name": "dataset_versions",
@@ -88,7 +88,7 @@
    "n_unique": 3,
    "n_check": 1,
    "n_indexes": 4,
-   "n_triggers": 0
+   "n_triggers": 1
   },
   {
    "table_name": "datasets",
@@ -98,7 +98,7 @@
    "n_unique": 1,
    "n_check": 0,
    "n_indexes": 2,
-   "n_triggers": 0
+   "n_triggers": 1
   },
   {
    "table_name": "evaluation_runs",
@@ -118,7 +118,7 @@
    "n_unique": 2,
    "n_check": 0,
    "n_indexes": 3,
-   "n_triggers": 0
+   "n_triggers": 1
   },
   {
    "table_name": "feature_sets",
@@ -128,7 +128,7 @@
    "n_unique": 2,
    "n_check": 3,
    "n_indexes": 3,
-   "n_triggers": 0
+   "n_triggers": 1
   },
   {
    "table_name": "import_jobs",
@@ -148,7 +148,7 @@
    "n_unique": 2,
    "n_check": 1,
    "n_indexes": 3,
-   "n_triggers": 0
+   "n_triggers": 1
   },
   {
    "table_name": "label_values",
@@ -158,7 +158,7 @@
    "n_unique": 0,
    "n_check": 0,
    "n_indexes": 1,
-   "n_triggers": 0
+   "n_triggers": 1
   },
   {
    "table_name": "metric_definitions",
@@ -168,7 +168,7 @@
    "n_unique": 0,
    "n_check": 0,
    "n_indexes": 1,
-   "n_triggers": 0
+   "n_triggers": 1
   },
   {
    "table_name": "metrics",
@@ -178,7 +178,7 @@
    "n_unique": 1,
    "n_check": 7,
    "n_indexes": 2,
-   "n_triggers": 0
+   "n_triggers": 1
   },
   {
    "table_name": "model_configs",
@@ -188,7 +188,7 @@
    "n_unique": 1,
    "n_check": 1,
    "n_indexes": 2,
-   "n_triggers": 0
+   "n_triggers": 1
   },
   {
    "table_name": "pipeline_versions",
@@ -198,7 +198,7 @@
    "n_unique": 1,
    "n_check": 1,
    "n_indexes": 2,
-   "n_triggers": 0
+   "n_triggers": 1
   },
   {
    "table_name": "processing_runs",
@@ -218,7 +218,7 @@
    "n_unique": 1,
    "n_check": 0,
    "n_indexes": 2,
-   "n_triggers": 0
+   "n_triggers": 1
   },
   {
    "table_name": "split_assignments",
@@ -228,7 +228,7 @@
    "n_unique": 0,
    "n_check": 2,
    "n_indexes": 2,
-   "n_triggers": 0
+   "n_triggers": 1
   },
   {
    "table_name": "splits",
@@ -238,7 +238,7 @@
    "n_unique": 2,
    "n_check": 2,
    "n_indexes": 3,
-   "n_triggers": 0
+   "n_triggers": 1
   },
   {
    "table_name": "subject_labels",
@@ -248,7 +248,7 @@
    "n_unique": 0,
    "n_check": 0,
    "n_indexes": 1,
-   "n_triggers": 0
+   "n_triggers": 1
   },
   {
    "table_name": "subjects",
@@ -258,7 +258,7 @@
    "n_unique": 2,
    "n_check": 0,
    "n_indexes": 3,
-   "n_triggers": 0
+   "n_triggers": 1
   },
   {
    "table_name": "tissue_sections",
@@ -268,7 +268,7 @@
    "n_unique": 1,
    "n_check": 1,
    "n_indexes": 2,
-   "n_triggers": 0
+   "n_triggers": 1
   }
  ],
  "audit_rollup": [

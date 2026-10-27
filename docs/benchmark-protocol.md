@@ -1,6 +1,6 @@
 # DBMS Benchmark Protocol
 
-## Benchmark plan (proposed, 2026-10-21; nothing has been run)
+## Benchmark plan (proposed, 2026-10-21; B1–B4 run 2026-10-24, B5 run 2026-10-27; see `benchmarks/reports/`)
 No timing, speedup or plan shape below is a result. Each item is a **hypothesis with a pre-stated decision rule**. Results go into the per-run report template further down, and into the `benchmark_*` tables.
 
 ### Environment and isolation
@@ -43,6 +43,7 @@ No timing, speedup or plan shape below is a result. Each item is a **hypothesis 
 | B3 | Best index for stale-job lookup | W6 Q8 | none | full B-tree `(status, started_at)`; partial I2 | M, L | identical | partial ≈ full on latency, much smaller; both add write cost on status changes (non-HOT) |
 | B4 | BRIN vs B-tree for time windows | W8 Q10 | none | B-tree `(started_at)`; BRIN I3 | M, L × {append-ordered, shuffled load} | identical | BRIN competitive only when physically correlated; useless on the shuffled load |
 | B5 | Concurrency of idempotent registration | W1/W10 Q1 | naive `SELECT` then `INSERT` | `INSERT … ON CONFLICT DO NOTHING` + retry `SELECT` | 2, 4, 8, 16 sessions × 1,000 registrations of colliding checksums | exactly 1 version row per checksum; 0 orphan files | naive: unique-violation errors under contention; ON CONFLICT: none. Also counts the zero-row snapshot cases |
+|  | *B5 as run (2026-10-27):* | | | | 2, 4, 8, 16 sessions × 1,000 timed lock-step colliding rounds (+20 warm-up); `benchmarks/b5_concurrency.py` | per round: one id, one creator; end state one row per checksum | Result: both always correct (the UNIQUE constraint arbitrates); naive raised up to 14,530 / 16,000 unique_violations and recovered by re-SELECT, ON CONFLICT none; faster only at 8 sessions. Deviation: naive recovers instead of aborting. [Report](../benchmarks/reports/2026-10-27-b5-concurrency.md) |
 | B6 | Atomicity under injected failure | W1 | — | failure injected at a random file within the manifest transaction | 1,000 registrations | 0 partial versions (no version without its complete manifest; Q1b matches for all) | integrity only, no timing claim |
 | B7 | Materialized view for dashboard (optional) | W12 | plain query | MV + `REFRESH … CONCURRENTLY` | L | MV EXCEPT query = ∅ both ways | run only if W12 misses a stated latency target |
 

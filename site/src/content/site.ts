@@ -50,7 +50,7 @@ export const story = [
 export const work = [
   { n: '01', href: '/registry', title: 'Registry & integrity', meta: `${overview.tables} tables · triggers · roles`, img: 'CK17-7' },
   { n: '02', href: '/lineage', title: 'Provenance explorer', meta: '9-join lineage · impact analysis', img: 'CK17-208' },
-  { n: '03', href: '/benchmarks', title: 'Benchmark lab', meta: 'B1–B4 · EXPLAIN ANALYZE', img: 'CK17-19' },
+  { n: '03', href: '/benchmarks', title: 'Benchmark lab', meta: 'B1–B5 · EXPLAIN ANALYZE', img: 'CK17-19' },
   { n: '04', href: '/science', title: 'Spatial science', meta: 'leave-one-patient-out × 8', img: 'CK17-25' },
   { n: '05', href: '/registry#audit', title: 'Audit trail', meta: 'written by triggers, not the app', img: 'CK17-129-4' },
 ];

@@ -148,10 +148,14 @@ def register_all(con, adata, h5ad: Path, pred_csv: Path, genes, folds, c_res, en
     cfg = {"normalize_total": 1e4, "log1p": True, "in_tissue_only": True}
     cfg_hash = hashlib.sha256(json.dumps(cfg, sort_keys=True).encode()).hexdigest()
     with con.transaction():
-        pv = con.execute("INSERT INTO pipeline_versions (pipeline_name, version, code_revision, environment) "
-                         "VALUES ('spatialrx-preprocess', '1.0.0', %s, %s) ON CONFLICT (pipeline_name, version) "
-                         "DO UPDATE SET code_revision = EXCLUDED.code_revision RETURNING pipeline_version_id",
-                         [rev, Jsonb(env)]).fetchone()[0]
+        con.execute("SET LOCAL ROLE omnievidence_app")  # append-only provenance: the app role cannot UPDATE pipeline_versions
+        # One row per code revision (SemVer build metadata); earlier runs keep pointing at the code that produced them.
+        version = f"1.0.0+{rev}"
+        con.execute("INSERT INTO pipeline_versions (pipeline_name, version, code_revision, environment) "
+                    "VALUES ('spatialrx-preprocess', %s, %s, %s) ON CONFLICT (pipeline_name, version) DO NOTHING",
+                    [version, rev, Jsonb(env)])
+        pv = con.execute("SELECT pipeline_version_id FROM pipeline_versions WHERE pipeline_name = 'spatialrx-preprocess' "
+                         "AND version = %s", [version]).fetchone()[0]
         pr = con.execute("INSERT INTO processing_runs (pipeline_version_id, dataset_version_id, config, config_hash) "
                          "VALUES (%s, %s, %s, %s) RETURNING processing_run_id", [pv, dv, Jsonb(cfg), cfg_hash]).fetchone()[0]
         con.execute("UPDATE processing_runs SET status = 'running', started_at = now() WHERE processing_run_id = %s", [pr])
@@ -193,9 +197,9 @@ def register_all(con, adata, h5ad: Path, pred_csv: Path, genes, folds, c_res, en
 
         def model(family, config):
             h = hashlib.sha256(json.dumps({"family": family, **config}, sort_keys=True).encode()).hexdigest()
-            return con.execute("INSERT INTO model_configs (family, config, config_hash) VALUES (%s, %s, %s) "
-                               "ON CONFLICT (config_hash) DO UPDATE SET family = EXCLUDED.family RETURNING model_config_id",
-                               [family, Jsonb(config), h]).fetchone()[0]
+            con.execute("INSERT INTO model_configs (family, config, config_hash) VALUES (%s, %s, %s) "
+                        "ON CONFLICT (config_hash) DO NOTHING", [family, Jsonb(config), h])
+            return con.execute("SELECT model_config_id FROM model_configs WHERE config_hash = %s", [h]).fetchone()[0]
 
         def evaluation(e, s, m, f, metrics):
             r = con.execute("INSERT INTO evaluation_runs (experiment_id, split_id, model_config_id, feature_set_id, dataset_version_id, "

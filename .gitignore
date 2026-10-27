@@ -19,3 +19,8 @@ __pycache__/
 # website build output and regenerable exports (omnievidence.export_site)
 site/public/tissue/
 site/public/spots/
+backups/
+OmniEvidence.exe
+
+# generated code-graph output (local tooling)
+graphify-out/

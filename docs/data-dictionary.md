@@ -283,12 +283,12 @@ Status: **proposed, awaiting approval** (2026-10-21). This is the reviewed desig
 - **Columns:**
   - `event_time timestamptz DEFAULT clock_timestamp()`;
   - `actor text` (`session_user`, which the app cannot spoof);
-  - `action text` (e.g. `status:running`);
-  - `entity_table text`, `entity_id bigint`;
+  - `action text` (`status:<state>` or `insert`);
+  - `entity_table text`, `entity_id bigint NULL` (NULL only for a batch `insert`; CHECK `entity_id IS NOT NULL OR action = 'insert'`, 0006);
   - `correlation_id uuid NULL`;
-  - `details jsonb` (e.g. `{"from": "pending"}`).
-- **Integrity:** polymorphic by design (no FK; documented exception). It is written only by the `SECURITY DEFINER` trigger `audit_status()`; the app role has **no INSERT**, so it cannot forge rows.
-- **Volume:** about 3 rows per job/run.
+  - `details jsonb`: status events `{"from": "pending", "role": "omnievidence_app"}`; inserts `{"rows": n, "first_id", "last_id", "role"}`. `role` is the `SET ROLE` role (`current_setting('role')`, `none` if none), since `actor` is the login user.
+- **Integrity:** polymorphic by design (no FK; documented exception). It is written only by the `SECURITY DEFINER` triggers `audit_status()` (row-level, status of jobs/runs) and `audit_insert()` (statement-level, every INSERT into the 19 registry, scientific and provenance tables; 0006). The app role has **no INSERT** and no EXECUTE, so it cannot forge rows.
+- **Volume:** about 3 rows per job/run, plus one row per INSERT statement (a 10⁶-row bulk insert is one row). Benchmark tables are not audited (SYNTHETIC measurements).
 - **Queries:** W14 (Q11 LAG history, Q12 rollup).
 - **Indexes:** PK only. Candidate `(entity_table, entity_id)` only if Q11 is measured slow.
 - **Retention:** append-only.
@@ -327,3 +327,14 @@ Baseline = PK + UNIQUE + partial unique indexes above. A catalog check on the sk
 | I3 | `processing_runs USING brin (started_at)` | W8 time windows | small index on append-ordered data | effectiveness depends on physical correlation | B4 (vs B-tree and none; ordered and shuffled loads) |
 | I6 | `dataset_files (sha256)` | cross-version duplicate content | point lookup | 64-char key: large index | deferred until a workload asks |
 | — | GIN on JSONB | none | **rejected:** no query filters on JSONB | — | — |
+
+## Roles and privileges (migrations 0001, 0002, 0004, 0005; decision D13)
+Both roles are NOLOGIN. Clients log in, then `SET ROLE`. `ingest` and `spatialrx` use the app role; the site export uses the reader role.
+
+| Role | Privileges | Not allowed |
+|---|---|---|
+| `omnievidence_app` | SELECT and INSERT on every registry, scientific, provenance, experiment and benchmark table. UPDATE only on lifecycle columns: `import_jobs (status, started_at, finished_at, error_summary, dataset_version_id)`, `processing_runs (status, started_at, finished_at, error_summary, log_ref)`, `evaluation_runs (status, started_at, finished_at, error_summary)`. SELECT on `audit_events` | Any DELETE. UPDATE of any other column (provenance is append-only, including `pipeline_versions`). INSERT on `audit_events` (written only by the `SECURITY DEFINER` trigger). EXECUTE on the trigger functions |
+| `omnievidence_reader` | SELECT on all tables | Any write |
+| `omnievidence_console` (LOGIN, 0005) | Nothing of its own (NOINHERIT); may `SET ROLE` to the reader or app role | Everything else: the live query console logs in as this role, so typed SQL cannot `RESET ROLE` back to a superuser |
+
+Tested in `tests/db/test_constraints.py` (`TestAppRole`, `TestReaderRole`). Backup and restore carry the GRANTs. The roles themselves are cluster-wide and are created by migrations 0001 and 0004 (D14).

@@ -96,12 +96,13 @@ def register(raw_dir: Path, accession: str, version_label: str, url: str = DATAB
     checksum = content_checksum(files)
     key = f"{accession}@{checksum[:16]}"
     with psycopg.connect(url, autocommit=True) as c:
+        c.execute("SET ROLE omnievidence_app")  # least privilege: no DELETE, lifecycle-only UPDATE (migration 0004)
         c.execute("INSERT INTO data_sources (name, base_url, terms_ref) VALUES ('NCBI GEO', 'https://www.ncbi.nlm.nih.gov/geo/', "
                   "'https://www.ncbi.nlm.nih.gov/home/about/policies/') ON CONFLICT (name) DO NOTHING")
-        dataset_id = c.execute(
-            "INSERT INTO datasets (source_id, accession, title) SELECT source_id, %s, %s FROM data_sources WHERE name = 'NCBI GEO' "
-            "ON CONFLICT (source_id, accession) DO UPDATE SET title = datasets.title RETURNING dataset_id",
-            [accession, f"{accession} 10x Visium"]).fetchone()[0]
+        c.execute("INSERT INTO datasets (source_id, accession, title) SELECT source_id, %s, %s FROM data_sources "
+                  "WHERE name = 'NCBI GEO' ON CONFLICT (source_id, accession) DO NOTHING", [accession, f"{accession} 10x Visium"])
+        dataset_id = c.execute("SELECT dataset_id FROM datasets JOIN data_sources USING (source_id) "
+                               "WHERE name = 'NCBI GEO' AND accession = %s", [accession]).fetchone()[0]
         try:  # T1
             job_id = c.execute("INSERT INTO import_jobs (dataset_id, idempotency_key) VALUES (%s, %s) RETURNING import_job_id",
                                [dataset_id, key]).fetchone()[0]

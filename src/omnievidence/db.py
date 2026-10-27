@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[2]
 DATABASE_URL = make_url(os.environ.get("DATABASE_URL", "postgresql://postgres@localhost:55433/omnievidence")).set(
     drivername="postgresql").render_as_string(hide_password=False)
 ADMIN_URL = make_url(os.environ.get("TEST_ADMIN_URL", "postgresql://postgres@localhost:55433/postgres"))
+PG_BIN = Path(os.environ.get("PG_BIN", "C:/Program Files/PostgreSQL/18/bin"))
 
 
 def query(name: str) -> str:

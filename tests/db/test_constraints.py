@@ -91,6 +91,13 @@ class TestAppRole:
         "UPDATE subject_labels SET value = 'Non-Responder' WHERE subject_id = 1",
         "UPDATE dataset_versions SET version_label = 'x' WHERE dataset_version_id = 1",
         "INSERT INTO audit_events (actor, action, entity_table, entity_id) VALUES ('x', 'forged', 't', 1)",
+        # 0004: UPDATE is limited to lifecycle columns, so provenance cannot be rewritten even before a run finishes
+        "UPDATE import_jobs SET idempotency_key = 'x' WHERE import_job_id = 1",
+        "UPDATE processing_runs SET config_hash = repeat('0', 64) WHERE processing_run_id = 1",
+        "UPDATE evaluation_runs SET feature_set_id = 2 WHERE evaluation_run_id = 1",
+        "UPDATE pipeline_versions SET code_revision = 'deadbee' WHERE pipeline_version_id = 1",
+        "SELECT audit_status()",
+        "SELECT audit_insert()",
     ])
     def test_denied(self, conn, stmt):
         conn.execute("SET ROLE omnievidence_app")
@@ -107,3 +114,37 @@ class TestAppRole:
                             [job_id]).fetchall()
         actor = conn.execute("SELECT session_user").fetchone()[0]
         assert rows == [(actor, "status:pending", None), (actor, "status:running", "pending")]
+
+
+def test_inserts_are_audited_with_login_and_effective_role(conn):
+    """0006: one audit row per INSERT statement, naming the login user and the SET ROLE role; no-op inserts write none."""
+    conn.execute("SET ROLE omnievidence_app")
+    events = "SELECT entity_id, actor, details FROM audit_events WHERE action = 'insert' AND entity_table = %s ORDER BY audit_event_id"
+    sid = conn.execute("INSERT INTO data_sources (name, base_url) VALUES ('audit-probe', 'https://example.org') "
+                       "RETURNING source_id").fetchone()[0]
+    login = conn.execute("SELECT session_user").fetchone()[0]
+    assert conn.execute(events, ["data_sources"]).fetchall()[-1] == (sid, login, {"rows": 1, "first_id": sid, "last_id": sid,
+                                                                                   "role": "omnievidence_app"})
+    ids = [r[0] for r in conn.execute("INSERT INTO subjects (dataset_version_id, subject_key) SELECT 1, 'AUDIT-' || i "
+                                      "FROM generate_series(1, 3) i RETURNING subject_id").fetchall()]
+    entity_id, _, details = conn.execute(events, ["subjects"]).fetchall()[-1]
+    assert entity_id is None and details == {"rows": 3, "first_id": min(ids), "last_id": max(ids), "role": "omnievidence_app"}
+    n = conn.execute("SELECT count(*) FROM audit_events").fetchone()[0]
+    conn.execute("INSERT INTO data_sources (name, base_url) VALUES ('audit-probe', 'x') ON CONFLICT (name) DO NOTHING")
+    assert conn.execute("SELECT count(*) FROM audit_events").fetchone()[0] == n
+
+
+class TestReaderRole:
+    def test_reads(self, conn):
+        conn.execute("SET ROLE omnievidence_reader")
+        assert conn.execute("SELECT count(*) FROM subjects").fetchone() == (8,)
+
+    @pytest.mark.parametrize("stmt", [
+        "INSERT INTO import_jobs (dataset_id, idempotency_key) VALUES (1, 'reader')",
+        "UPDATE import_jobs SET status = 'running', started_at = now() WHERE import_job_id = 1",
+        "DELETE FROM metrics WHERE metric_id = 1",
+    ])
+    def test_cannot_write(self, conn, stmt):
+        conn.execute("SET ROLE omnievidence_reader")
+        with pytest.raises(psycopg.errors.InsufficientPrivilege), conn.transaction():
+            conn.execute(stmt)

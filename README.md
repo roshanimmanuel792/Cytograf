@@ -13,7 +13,7 @@ OmniEvidence is the primary engineering contribution: relational data design, in
 - Treat GSE301720 as a candidate only until its source metadata, labels, and license are verified.
 
 ## Stack
-PostgreSQL; SQLAlchemy/psycopg; Alembic; Python; FastAPI; Streamlit; Scanpy/AnnData; Squidpy where useful; scikit-learn; pytest; optional Docker Compose. Consider PostGIS only when a concrete database-side spatial query justifies it.
+PostgreSQL; psycopg 3; Alembic (hand-written SQL); Python; FastAPI (planned); a static Astro + GSAP site (replaced Streamlit); Scanpy/AnnData; Squidpy where useful; scikit-learn; pytest; optional Docker Compose. Consider PostGIS only when a concrete database-side spatial query justifies it.
 
 ## DBMS contribution
 1. ER model, data dictionary, functional dependencies, and normalization rationale.
@@ -41,9 +41,15 @@ curl -fL -o data/raw/GSE301720/GSE301720_series_matrix.txt.gz https://ftp.ncbi.n
 uv run python -m omnievidence.ingest data/raw/GSE301720 GSE301720 v1-full   # extract, checksum, register (idempotent)
 uv run python -m omnievidence.spatialrx                                      # LOPO evaluations + lineage
 uv run python benchmarks/run.py S M                                          # SYNTHETIC index benchmarks (~10 min)
+uv run python benchmarks/b5_concurrency.py                                   # SYNTHETIC concurrency benchmark B5 (~1 min)
+uv run python -m omnievidence.backup dump backups/omnievidence.dump          # logical backup (pg_dump -Fc; backups/ is Git-ignored)
+uv run python -m omnievidence.backup restore backups/omnievidence.dump omnievidence_restore   # into a NEW db, then fingerprint-verify
 uv run python -m omnievidence.export_site                                   # registry -> site/src/data/*.json + tissue WebP
+uv run python -m omnievidence.console                                       # live SQL console + table/audit visualizer, http://127.0.0.1:8765
 cd site && npm install && npm run dev                                       # http://localhost:4321 (npm run build -> site/dist)
 ```
+On Windows, double-click `OmniEvidence.exe` (or `OmniEvidence.cmd`): it starts the cluster, migrates to head and opens the console. Build the .exe with `toolsuild-exe.cmd`; it is Git-ignored. The console logs in as `omnievidence_console`, so typed SQL can act only as the read-only reader or the no-DELETE app role (D13).
+
 The cluster is independent of any PostgreSQL Windows service. Connection settings are in `.env.example` (`DATABASE_URL`, `TEST_ADMIN_URL`); export them to target a different server.
 
 ## Target structure
@@ -64,7 +70,7 @@ The cluster is independent of any PostgreSQL Windows service. Connection setting
 │   └── decisions/
 ├── db/migrations/
 ├── db/queries/
-├── src/omnievidence/            # db helpers, ingest, spatialrx, export_site
+├── src/omnievidence/            # db helpers, ingest, spatialrx, export_site, backup, console
 ├── site/                        # Astro + GSAP website (content in site/src/data, generated)
 ├── tests/{unit,integration,db,scientific}/
 ├── benchmarks/{scenarios,results,reports}/
