@@ -75,15 +75,23 @@ Audit of candidate **GSE301720**, checked 2026-10-21 (two passes). Every value c
 ## Open items: re-checked 2026-10-27
 Every source that can be read programmatically has now been checked. The outcome per item:
 
-1. **Response criterion: not defined in any accessible source. Status: cannot be verified by script; one manual step is left.**
-   - The main text (PMC13093465, re-read 2026-10-27) gives only group counts ("n=4 Non-Responders, n=4 Responders" for Visium; "10 Responders and 13 Non-Responders" for CosMx). It never names RECIST, best overall response or a time window; RECIST 1.1 appears only as reference 36. For an external GeoMx dataset it says "analyzed by provided ICB response metric (CLINICAL.BENEFIT)", which suggests clinical benefit but is not stated for this cohort.
-   - The article has 16 supplementary files. `NIHMS2158099-supplement-15.xlsx` is the likely clinical table and `-14.docx` the likely Supplementary Methods. PMC serves both behind a browser proof-of-work check, which this project does not try to circumvent. Europe PMC reports the article "is not open access", so it has no supplement API. No preprint exists. The authors' code (`huydinhlab/Golfinos_Owens_HNSCC_ICI`) uses `Response` values only, without a definition.
-   - A bioRxiv preprint exists (doi:10.1101/2025.03.24.644582, read 2026-10-27). It defers its Methods to an "Online Supplementary Methods section" and does not define the response classes in the main text either.
-   - **Manual step:** open https://pmc.ncbi.nlm.nih.gov/articles/PMC13093465/ in a browser, download supplements 14 and 15, and record the criterion here.
-   - **Until then:** the label is used as "Responder / Non-Responder as reported by the authors; criterion not stated". This is one more reason SpatialRx stays exploratory (§ML eligibility).
+1. **Response criterion: resolved 2026-10-28 from supplement 15.** The patient table header is "Clinical benefit = response or stable disease" (yes/no), and supplement 14 reports "Best documented response" as disease control vs progressive disease. The criterion is clinical benefit (response or stable disease) as the authors defined it, not RECIST and not a time window. The table's counts (10 yes, 13 no) match supplement 14 (10 disease control, 13 progressive disease).
+   - **Verification of GSE301720 labels:** the 8 registered samples carry patient numbers in their names (`CK17-12-E6`, `CK17-129-4`, and so on). All 8 match the table's `Patient_ID` and `Clinical benefit` column (script check, 2026-10-28, 8/8). The GEO labels are therefore the paper's own clinical-benefit labels, 4 responders and 4 non-responders.
+   - The source files are `data/raw/supplement/NIHMS2158099-supplement-14.docx` and `-15.xlsx` (not committed; they are the authors' supplement from PMC).
+
 2. **Slide assignment: final status unknown (NULL).** It is not in GEO, the main text (which states only "four samples per Visium slide"), or the code. Slide therefore remains an uncontrollable possible batch factor, and it is reported as a limitation.
 3. **The excluded samples `ck17_209`, `ck17_21`, `ck17_27`: final status unexplained.** The published text does not mention them at all. It says only that the authors "looked at Visium spots from the eight patients' data". They appear only as a filter in the authors' code. The possible selection effect stays a stated limitation.
 4. **GEO disclaimer page: not readable by script** (browser check, re-tried 2026-10-27). The NCBI policies page quoted under "License/terms" governs GEO data and was read. The working policy is unchanged.
+
+## Second dataset: CosMx cohort, label source (2026-10-28)
+- **Patient table (supplement 15, 23 rows, 23 distinct `Patient_ID`s):** clinical benefit yes 10 / no 13. Regimen: pembrolizumab alone 19 (8 yes, 11 no), combination 4 (2 yes, 2 no). Tissue: primary 11, local recurrence 8, lymph node 1, recurrence plus lymph node 1 (one patient), liver metastasis 2. Specimen: resection 14, biopsy 9. K17 positive: 8 (1 yes, 7 no).
+- **Caveats, recorded rather than adjusted for:**
+  - The label is binary and folds stable disease into "benefit". Stable disease is not separable in the table.
+  - Pembrolizumab alone dominates (19 of 23). Four combination-therapy patients cannot be analysed separately.
+  - Tissue origin is mixed (primary, recurrence, metastasis) and specimen type is mixed (resection, biopsy). Both are confounders for any patient-level comparison. A patient is one row in the table; I had earlier assumed several patients span sites, but only one patient is recorded with two sites.
+  - Clinical benefit and K17 status are unbalanced (K17 positive: 1 benefit vs 7 non-benefit). This is an observation, not a finding.
+- **Mapping attempt (2026-10-28):** the Dryad files are listed through its public API (version 428875: two zip archives, two 1 KB TMA map files, README). Downloading the map files returned "Unauthorized, must have current bearer token", so the mapping could not be read and was not worked around.
+- **Still open for CosMx ingestion:** the Dryad README says patients are "identified by letters A–Z" across 68 TMA cores from 23 patients. The supplement uses numeric `Patient_ID`s. The mapping between the two keys is not in any file this audit has read; it would be in Dryad's TMA map files (`CosMX_TMA_RNA_TMA.txt`, `CosMX_TMA_Protein_TMA.txt`, about 1 KB each). Ingestion does not proceed until that mapping is verified.
 
 ## Implications for OmniEvidence
 - Real-data volume is small: 1 source, 1 dataset, 1 version, 8 subjects, samples and sections, 1 label definition, and 73 files (8 × 9 per-sample files + the archive). Real data proves correctness and lineage. DBMS scale benchmarks must use clearly labelled synthetic metadata.

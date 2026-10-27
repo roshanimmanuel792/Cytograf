@@ -33,7 +33,8 @@ Mark `[x]` only after implementation and verification; use `[~]` for active work
 - [x] File manifest and checksums. (74 files, 855 MB; 25/25 audit-appendix SHA-256 values match; Q1b recomputes the manifest in SQL)
 - [x] Import-job state transitions. (T1 pending → T2 claim → T3 atomic → T4 failed; trigger-enforced)
 - [x] Idempotency and duplicate policy. (re-run returns the existing version; failed attempts kept, retry allowed; `tests/integration/test_ingest.py`)
-- [x] Duplicate-registration test. (Q1 at SQL level; the registration service itself is still open)
+- [x] Duplicate-registration test.
+- [x] Concurrent job-claim test: N workers race for one pending import job; exactly one wins and is audited once (`tests/db/test_concurrency.py`, T2, own database; mutant without the status guard fails 2/2; 2026-10-28) (Q1 at SQL level; the registration service itself is still open)
 - [x] Injected failure/rollback test. (SQL level)
 - [x] Concurrent duplicate-registration test. (2 and 8 sessions, `tests/db/test_concurrency.py`)
 - [x] Audit events. (SECURITY DEFINER trigger on all 3 run/job tables; Q11/Q12 tested; 0006/D16: statement-level audit of every insert into 19 registry/provenance tables, with the effective role)
